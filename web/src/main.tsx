@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createHttpClient, type Client } from "./api/client";
 import { usesRuntime } from "./api/mode";
 import { ClientProvider } from "./api/provider";
-import { Reviews } from "./Reviews";
+import { Reviews } from "./Workspace";
 import "./index.css";
 
 async function pickClient(): Promise<Client> {

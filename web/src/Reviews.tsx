@@ -1,7 +1,7 @@
-import { Chip, Header, ListBox, SearchField, Tabs } from "@heroui/react";
-import { GitBranch, GitMerge } from "lucide-react";
+import { Chip, Tabs } from "@heroui/react";
+import { GitBranch } from "lucide-react";
 import { useState } from "react";
-import { useChanges, useCheckouts, useReport, useRun } from "./api/queries";
+import { useChanges, useReport, useRun } from "./api/queries";
 import type { Checkout } from "./api/types";
 import { lineDiff } from "./model/diff";
 import { reportDocument } from "./model/reportDocument";
@@ -66,7 +66,7 @@ function DiffPanel({ id }: { id: string }) {
   );
 }
 
-function Review({ checkout }: { checkout: Checkout }) {
+export function Review({ checkout, tab, onTab }: { checkout: Checkout; tab: string; onTab: (tab: string) => void }) {
   return (
     <section className="review">
       <h2>{checkout.branch}</h2>
@@ -75,7 +75,7 @@ function Review({ checkout }: { checkout: Checkout }) {
         {checkout.base && <>{checkout.base} ← </>}
         {checkout.branch}
       </p>
-      <Tabs>
+      <Tabs selectedKey={tab} onSelectionChange={(key) => onTab(String(key))}>
         <Tabs.List aria-label="Review views">
           {["Report", "Tests", "Diff"].map((view) => (
             <Tabs.Tab id={view} key={view}>
@@ -94,81 +94,5 @@ function Review({ checkout }: { checkout: Checkout }) {
         </Tabs.Panel>
       </Tabs>
     </section>
-  );
-}
-
-function WorktreeSidebar({ checkouts, selected, select }: { checkouts: Checkout[]; selected?: string; select: (id: string) => void }) {
-  const [query, setQuery] = useState("");
-  const term = query.trim().toLowerCase();
-  const visible = checkouts.filter((c) => [c.branch, c.repo].some((value) => value.toLowerCase().includes(term)));
-  const groups = [
-    { name: "Open", rows: visible.filter((c) => c.delivery?.state !== "merged"), Icon: GitBranch },
-    { name: "Merged", rows: visible.filter((c) => c.delivery?.state === "merged"), Icon: GitMerge },
-  ];
-  return (
-    <aside>
-      <nav aria-label="Worktrees" className="worktree-nav">
-        <h1>Reviews</h1>
-        <SearchField aria-label="Find worktree" value={query} onChange={setQuery}>
-          <SearchField.Group>
-            <SearchField.SearchIcon />
-            <SearchField.Input placeholder="Find worktree…" />
-            <SearchField.ClearButton />
-          </SearchField.Group>
-        </SearchField>
-        {visible.length > 0 && (
-          <ListBox
-            aria-label="Worktrees"
-            selectionMode="single"
-            disallowEmptySelection
-            selectedKeys={selected ? [selected] : []}
-            onSelectionChange={(keys) => {
-              if (keys !== "all") {
-                const [key] = keys;
-                if (key !== undefined) {
-                  select(String(key));
-                }
-              }
-            }}
-          >
-            {groups
-              .filter((g) => g.rows.length > 0)
-              .map(({ name, rows, Icon }) => (
-                <ListBox.Section key={name}>
-                  <Header>
-                    {name} <span>{rows.length}</span>
-                  </Header>
-                  {rows.map((c) => (
-                    <ListBox.Item key={c.id} id={c.id} textValue={c.branch}>
-                      <Icon size={16} aria-hidden="true" />
-                      <div className="worktree-name">
-                        <strong title={c.branch}>{c.branch}</strong>
-                        <small>{c.repo.split("/").pop()}</small>
-                      </div>
-                    </ListBox.Item>
-                  ))}
-                </ListBox.Section>
-              ))}
-          </ListBox>
-        )}
-        {term && !visible.length && <p role="status">No matching worktrees</p>}
-      </nav>
-    </aside>
-  );
-}
-
-export function Reviews() {
-  const { data, loading, error } = useCheckouts();
-  const [id, select] = useState("");
-  const current = data?.find((c) => c.id === id) ?? data?.[0];
-  return (
-    <main className="workspace">
-      <WorktreeSidebar checkouts={data ?? []} selected={current?.id} select={select} />
-      {current ? (
-        <Review key={current.id} checkout={current} />
-      ) : (
-        <p role="status">{error ?? (loading ? "Loading worktrees…" : "No worktrees")}</p>
-      )}
-    </main>
   );
 }
