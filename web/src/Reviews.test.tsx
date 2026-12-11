@@ -12,3 +12,9 @@ it("shows an empty review workspace when no worktrees are connected", () => {
   expect(screen.getByRole("heading", { name: "Reviews" })).toBeTruthy();
   expect(screen.getByText("No worktrees")).toBeTruthy();
 });
+
+it("labels the worktree sidebar as workspace navigation", () => {
+  vi.mocked(useCheckouts).mockReturnValue({ data: [], loading: false });
+  render(<Reviews />);
+  expect(screen.getByRole("navigation", { name: "Worktrees" })).toBeTruthy();
+});
