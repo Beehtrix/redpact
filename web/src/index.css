@@ -1,181 +1,97 @@
 @import "tailwindcss";
-@import "@openai/apps-sdk-ui/css";
-/* Tailwind finds the class names the SDK's components use. */
-@source "../node_modules/@openai/apps-sdk-ui";
-@import "react-diff-view/style/index.css";
-@import "prism-color-variables/variables.css";
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/jetbrains-mono";
-@import "./kit.css";
-@import "./model/scrollbars.css";
+@import "@heroui/styles";
 
-/* Tailwind names for the app's tokens (kit.css), for parts drawn with
-   utility classes. bg-surface is the SDK's own. */
-@theme inline {
-  --color-bg: var(--bg);
-  --color-surface-2: var(--surface-2);
-  --color-line: var(--border);
-  --color-fg: var(--text);
-  --color-muted: var(--muted);
-  --color-accent: var(--accent-text);
-  --color-ok: var(--ok);
-  --color-ok-bg: var(--ok-bg);
-  --color-bad: var(--bad);
-  --color-bad-bg: var(--bad-bg);
-  --color-warn: var(--warn);
-  --color-warn-bg: var(--warn-bg);
-  --color-info: var(--info);
-  --color-info-bg: var(--info-bg);
-  --color-selected: var(--selected);
-  --color-hover: var(--hover);
-  --color-insert: var(--diff-insert);
-  --color-delete: var(--diff-delete);
-  --color-white: var(--white);
-}
-
-/* Syntax colors: GitHub's palette, light and dark. */
 :root {
-  --code-highlight-comment-color: light-dark(#6e7781, #8b949e);
-  --code-highlight-prolog-color: light-dark(#6e7781, #8b949e);
-  --code-highlight-doctype-color: light-dark(#6e7781, #8b949e);
-  --code-highlight-cdata-color: light-dark(#6e7781, #8b949e);
-  --code-highlight-tag-color: light-dark(#cf222e, #7ee787);
-  --code-highlight-entity-color: light-dark(#8250df, #d2a8ff);
-  --code-highlight-atrule-color: light-dark(#cf222e, #ff7b72);
-  --code-highlight-url-color: light-dark(#0969da, #58a6ff);
-  --code-highlight-selector-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-string-color: light-dark(#0a3069, #a5d6ff);
-  --code-highlight-property-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-important-color: light-dark(#cf222e, #ff7b72);
-  --code-highlight-punctuation-color: light-dark(#57606a, #8b949e);
-  --code-highlight-number-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-function-color: light-dark(#8250df, #d2a8ff);
-  --code-highlight-class-name-color: light-dark(#953800, #ffa657);
-  --code-highlight-keyword-color: light-dark(#cf222e, #ff7b72);
-  --code-highlight-boolean-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-operator-color: light-dark(#cf222e, #ff7b72);
-  --code-highlight-char-color: light-dark(#0a3069, #a5d6ff);
-  --code-highlight-regex-color: light-dark(#0a3069, #a5d6ff);
-  --code-highlight-variable-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-constant-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-symbol-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-function-name-color: light-dark(#8250df, #d2a8ff);
-  --code-highlight-builtin-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-attr-2f9c0a-color: light-dark(#0550ae, #79c0ff);
-  --code-highlight-attr-value-color: light-dark(#0a3069, #a5d6ff);
-  --code-highlight-inserted-color: light-dark(#116329, #7ee787);
-  --code-highlight-deleted-color: light-dark(#cf222e, #ff7b72);
-  --code-highlight-namespace-color: light-dark(#57606a, #8b949e);
+  --accent: #5952c7;
+  --accent-foreground: white;
 }
-
-/* Diffs and code (react-diff-view + refractor), as the earlier app drew them. */
-:root {
-  --diff-background-color: var(--surface);
-  --diff-text-color: var(--text);
-  --diff-font-family: var(--font-mono);
-  --diff-selection-background-color: var(--selected);
-  --diff-selection-text-color: var(--text);
-  --diff-gutter-insert-background-color: color-mix(in oklch, var(--diff-insert) 22%, transparent);
-  --diff-gutter-insert-text-color: var(--text);
-  --diff-gutter-delete-background-color: color-mix(in oklch, var(--diff-delete) 22%, transparent);
-  --diff-gutter-delete-text-color: var(--text);
-  --diff-gutter-selected-background-color: var(--selected);
-  --diff-gutter-selected-text-color: var(--text);
-  --diff-code-insert-background-color: color-mix(in oklch, var(--diff-insert) 14%, transparent);
-  --diff-code-insert-text-color: var(--text);
-  --diff-code-delete-background-color: color-mix(in oklch, var(--diff-delete) 14%, transparent);
-  --diff-code-delete-text-color: var(--text);
-  --diff-code-insert-edit-background-color: color-mix(in oklch, var(--diff-insert) 32%, transparent);
-  --diff-code-insert-edit-text-color: var(--text);
-  --diff-code-delete-edit-background-color: color-mix(in oklch, var(--diff-delete) 32%, transparent);
-  --diff-code-delete-edit-text-color: var(--text);
-  --diff-code-selected-background-color: var(--selected);
-  --diff-code-selected-text-color: var(--text);
-  --diff-omit-gutter-line-color: var(--muted);
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, sans-serif;
 }
-
-.diff {
-  font-size: 0.8125rem;
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(12rem, 18rem) minmax(0, 1fr);
+  min-height: 100dvh;
 }
-
-.diff-line {
-  line-height: 1.65;
+.workspace aside {
+  padding: 1rem;
+  background: var(--surface);
+  border-inline-end: 1px solid var(--border);
 }
-
-.diff-gutter-col {
-  width: 4.5ch;
+.workspace h1,
+.workspace h2 {
+  font-weight: 650;
+  margin-block: 0.75rem;
 }
-
-.diff-gutter {
-  color: var(--muted);
+.workspace h1 {
+  font-size: 1.15rem;
 }
-
-.diff-code {
-  padding-left: 0.75rem;
-  white-space: pre;
-  overflow-wrap: normal;
-  word-break: normal;
-}
-
-/* Unwrapped rows extend their backgrounds across the scrolled width. */
-.diff {
-  table-layout: auto;
-}
-
-/* Wrapped lines stay inside the viewer, so nothing hides past its right edge. */
-.diff-wrap .diff-code {
-  white-space: pre-wrap;
+.workspace h2 {
+  font-size: 1.75rem;
   overflow-wrap: anywhere;
 }
-
-.diff-code .token {
-  display: inline;
+.workspace [role="option"] {
+  gap: 0.5rem;
 }
-
-.diff-decoration-content {
+.workspace [role="option"] span {
+  overflow-wrap: anywhere;
+}
+.workspace [role="option"][aria-selected="true"] {
+  background: var(--default);
+}
+.review {
+  padding: clamp(1rem, 3vw, 3rem);
+  min-width: 0;
+}
+.branch {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-block-end: 1.5rem;
+  color: var(--muted);
+  font-family: monospace;
+  overflow-wrap: anywhere;
+}
+.review [role="tablist"] {
+  gap: 0.4rem;
+  background: transparent;
   padding: 0;
 }
-
-/* Source mode shows one line-number column, not the unified view's two. */
-.diff-source .diff-gutter-col:first-child,
-.diff-source .diff-line > .diff-gutter:first-child {
-  display: none;
+.review [role="tab"] {
+  border-radius: 999px;
+  background: var(--default);
+  padding: 0.4rem 0.85rem;
 }
-
-:root {
-  --scroll-thumb-ink: var(--text);
+.review [role="tab"][aria-selected="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
 }
-
-/* Xcode's code review: one gutter of new line numbers, a 3px blue bar beside
-   each changed block, faint green and red rows, no +/- marks. */
-.diff-xcode .diff-gutter-col:first-child,
-.diff-xcode .diff-line > .diff-gutter:first-child {
-  display: none;
+.review [role="tabpanel"] {
+  padding-block: 1rem;
 }
-.diff-xcode .diff-gutter {
-  padding-right: 0.75rem;
-  text-align: right;
-  color: color-mix(in srgb, var(--muted) 70%, transparent);
+.review iframe {
+  width: 100%;
+  min-height: 65vh;
+  border: 0;
 }
-.diff-xcode .diff-gutter-insert,
-.diff-xcode .diff-gutter-delete {
-  box-shadow: inset 3px 0 0 var(--color-background-primary-solid);
+.review pre {
+  overflow: auto;
 }
-.diff-xcode .diff-gutter-insert,
-.diff-xcode .diff-code-insert {
-  background: color-mix(in oklch, var(--diff-insert) 12%, transparent);
+.review select {
+  max-width: 100%;
 }
-.diff-xcode .diff-gutter-delete,
-.diff-xcode .diff-code-delete {
-  background: color-mix(in oklch, var(--diff-delete) 12%, transparent);
-}
-.diff-xcode .diff-code {
-  font-size: 0.75rem;
-}
-.diff-fold {
-  display: block;
-  padding: 4px 0 4px 5.25rem;
-  font: 0.75rem/1.125rem var(--font-sans);
-  color: var(--muted);
-  user-select: none;
+@media (max-width: 650px) {
+  .workspace {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+  .workspace aside {
+    max-height: 35vh;
+    overflow: auto;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--border);
+  }
 }
