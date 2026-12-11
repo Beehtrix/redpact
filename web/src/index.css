@@ -1,10 +1,6 @@
 @import "tailwindcss";
 @import "@heroui/styles";
 
-:root {
-  --accent: #5952c7;
-  --accent-foreground: white;
-}
 body {
   margin: 0;
   background: var(--background);
