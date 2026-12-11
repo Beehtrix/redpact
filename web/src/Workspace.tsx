@@ -1,4 +1,4 @@
-import { Button, Dropdown, Label, SearchField } from "@heroui/react";
+import { Button, Chip, Disclosure, Dropdown, Label, SearchField } from "@heroui/react";
 import { Bot, ChevronsUpDown, Database, History, ListChecks, Rocket, Settings } from "lucide-react";
 import { useState } from "react";
 import { useCheckouts, useInbox, useMachine, useProjectAgents, useProjects, useRepoGraph, useReposTests, useStack } from "./api/queries";
@@ -65,7 +65,13 @@ export function Reviews() {
   const projects = useProjects();
   const checkouts = useCheckouts();
   const [chosen, choose] = useState("");
-  const [query, search] = useState("");
+  const [query, setQuery] = useState("");
+  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [searchCollapsed, setSearchCollapsed] = useState<Record<string, boolean>>({});
+  function search(value: string) {
+    setQuery(value);
+    setSearchCollapsed({});
+  }
   const [settings, setSettings] = useState(false);
   const current = route.page === "work" ? checkouts.data?.find((c) => c.id === route.checkout) : undefined;
   const known = projects.data?.projects ?? [];
@@ -150,30 +156,49 @@ export function Reviews() {
           </SearchField>
           <div className="workspace-groups">
             {groups.map((g) => (
-              <section key={g.group} aria-label={g.title}>
-                <h3>{g.title}</h3>
-                {g.rows.map((r) => {
-                  const state = workState(r);
-                  const active = route.page === "work" && route.checkout === r.checkoutId;
-                  const prefix = r.branch.lastIndexOf("/") + 1;
-                  return (
-                    <a
-                      key={r.checkoutId}
-                      href={routeHref(active ? route : { page: "work", checkout: r.checkoutId, tab: state.tab })}
-                      onClick={() => setSettings(false)}
-                      aria-current={active && !settings ? "page" : undefined}
-                      title={r.branch + " · " + state.label}
-                    >
-                      <span className={"state-dot tone-" + state.tone} role="img" aria-label={state.label} />
-                      <span className="side-branch">
-                        <span>{r.branch.slice(0, prefix)}</span>
-                        {r.branch.slice(prefix)}
-                      </span>
-                      {state.note && <small>{state.note}</small>}
-                    </a>
-                  );
-                })}
-              </section>
+              <Disclosure
+                key={g.group}
+                isExpanded={!(term ? searchCollapsed : collapsed)[g.group]}
+                onExpandedChange={(expanded) => {
+                  const update = term ? setSearchCollapsed : setCollapsed;
+                  update((previous) => ({ ...previous, [g.group]: !expanded }));
+                }}
+              >
+                <Disclosure.Heading level={3}>
+                  <Disclosure.Trigger className="group-trigger">
+                    {g.title}
+                    <span className="group-count">{g.rows.length}</span>
+                    <Disclosure.Indicator />
+                  </Disclosure.Trigger>
+                </Disclosure.Heading>
+                <Disclosure.Content>
+                  {g.rows.map((r) => {
+                    const state = workState(r);
+                    const active = route.page === "work" && route.checkout === r.checkoutId;
+                    const prefix = r.branch.lastIndexOf("/") + 1;
+                    return (
+                      <a
+                        key={r.checkoutId}
+                        href={routeHref(active ? route : { page: "work", checkout: r.checkoutId, tab: state.tab })}
+                        onClick={() => setSettings(false)}
+                        aria-current={active && !settings ? "page" : undefined}
+                        title={r.branch + " · " + state.label}
+                      >
+                        <span className={"state-dot tone-" + state.tone} role="img" aria-label={state.label} />
+                        <span className="side-branch">
+                          <span>{r.branch.slice(0, prefix)}</span>
+                          {r.branch.slice(prefix)}
+                        </span>
+                        {state.note && (
+                          <Chip size="sm" variant="soft">
+                            {state.note}
+                          </Chip>
+                        )}
+                      </a>
+                    );
+                  })}
+                </Disclosure.Content>
+              </Disclosure>
             ))}
             {inbox.error ?? (term && !groups.length ? "No matching worktrees" : null)}
           </div>

@@ -136,10 +136,25 @@ body {
   min-height: 0;
   overflow: auto;
 }
-.workspace-groups h3 {
+.workspace-groups .group-trigger {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--muted);
+  border-radius: var(--radius);
   font-size: 0.75rem;
   font-weight: 600;
-  padding: 0.8rem 0.65rem 0.25rem;
+  padding: 0.45rem 0.65rem;
+}
+.group-trigger:hover {
+  background: var(--default);
+}
+.group-count {
+  font-variant-numeric: tabular-nums;
+}
+.workspace-groups .chip {
+  margin-inline-start: auto;
 }
 .side-branch {
   overflow: hidden;
