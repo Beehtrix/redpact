@@ -1,8 +1,6 @@
 # Redpact web UI
 
-The runtime serves a blank React entry point with the glasscn theme.
-The shadcn registry sources live in `src/ui/glasscn/`. Use glasscn first.
-When an interaction needs another shadcn/ui component, style it with the same tokens.
+The review workspace uses HeroUI v3 components and theme tokens.
 
 `src/api/` contains the HTTP client, wire types, SWR queries and live updates.
 Development uses the client in `src/mock/` unless `VITE_API=http` is set.

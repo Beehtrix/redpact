@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createHttpClient, type Client } from "./api/client";
 import { usesRuntime } from "./api/mode";
 import { ClientProvider } from "./api/provider";
+import { Reviews } from "./Reviews";
 import "./index.css";
 
 async function pickClient(): Promise<Client> {
@@ -17,7 +18,7 @@ pickClient().then((client) => {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
       <ClientProvider client={client}>
-        <main aria-label="Redpact" />
+        <Reviews />
       </ClientProvider>
     </StrictMode>,
   );
