@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/public/favicon.svg" alt="" width="88" height="88">
+<img src="web/src/assets/redpact.svg" alt="" width="88" height="88">
 
 # Redpact
 

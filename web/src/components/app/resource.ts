@@ -1,0 +1,50 @@
+import { useEffect, useState } from "react";
+export type Read = (path: string, signal: AbortSignal) => Promise<unknown>;
+export async function readApi(path: string, signal: AbortSignal) {
+  const response = await fetch("/api/v1/" + path, { signal });
+  if (!response.ok) {
+    throw new Error("Request failed");
+  }
+  return response.json();
+}
+
+export function useResource<T>(read: Read, path: string, revision: number) {
+  const [state, setState] = useState<{ path: string; revision: number; data?: T; failed?: boolean }>();
+  useEffect(() => {
+    if (!path) {
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    read(path, signal).then(
+      (data) => {
+        if (!signal.aborted) {
+          setState({ path, revision, data: data as T });
+        }
+      },
+      () => {
+        if (!signal.aborted) {
+          setState({ path, revision, failed: true });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [read, path, revision]);
+  if (!path || state?.path !== path) {
+    return { loading: !!path, data: undefined, failed: false };
+  }
+  return { ...state, loading: state.revision !== revision };
+}
+
+export type Write = (path: string, body?: object) => Promise<unknown>;
+export async function writeApi(path: string, body?: object) {
+  const response = await fetch("/api/v1/" + path, {
+    method: body ? "POST" : "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error("Request failed");
+  }
+  return response.json();
+}

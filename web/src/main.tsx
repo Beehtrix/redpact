@@ -1,4 +1,5 @@
 import { createRoot } from "react-dom/client";
+import { App } from "./components/app/app";
 import "./index.css";
 
-createRoot(document.getElementById("root")!).render(<main aria-label="Redpact" className="min-h-screen bg-background text-foreground" />);
+createRoot(document.getElementById("root")!).render(<App />);

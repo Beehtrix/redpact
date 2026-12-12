@@ -1,0 +1,110 @@
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { composeStories } from "@storybook/react-vite";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import * as stories from "./app.stories";
+
+const { Dashboard, NoProjects, Offline } = composeStories(stories);
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  document.documentElement.classList.remove("dark");
+});
+
+it("keeps the conversation across tabs and isolates worktrees", async () => {
+  render(<Dashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  expect(screen.getByRole("button", { name: "Merge" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+  const input = screen.getByPlaceholderText("Ask a question…");
+  fireEvent.change(input, { target: { value: "What changed?" } });
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Tests/ }));
+  expect(await screen.findByText("go test ./...")).toBeDefined();
+  expect(screen.getByDisplayValue("What changed?")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  expect(await screen.findByText("What changed?")).toBeDefined();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Agents" }));
+  expect(await screen.findByText("Codex · Review")).toBeDefined();
+  expect(screen.getByText("What changed?")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
+  expect(screen.queryByText("What changed?")).toBeNull();
+  expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(true);
+});
+
+it("finds a worktree with the keyboard", async () => {
+  render(<Dashboard />);
+  await screen.findByRole("button", { name: "fix/cache" });
+  fireEvent.keyDown(window, { key: "k", metaKey: true });
+  const search = screen.getByRole("textbox");
+  fireEvent.change(search, { target: { value: "setup" } });
+  fireEvent.keyDown(search, { key: "Enter" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByRole("button", { name: "feat/setup" }).getAttribute("aria-current")).toBe("true");
+});
+
+it("keeps theme settings accessible", async () => {
+  render(<Dashboard />);
+  await screen.findByRole("button", { name: "fix/cache" });
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+});
+
+it("distinguishes an empty project list from a failed request", async () => {
+  const { unmount } = render(<NoProjects />);
+  expect(await screen.findByText("No projects yet")).toBeDefined();
+  unmount();
+  render(<Offline />);
+  expect(await screen.findByRole("alert")).toBeDefined();
+});
+
+it("clears checkout selection when switching projects", async () => {
+  render(<Dashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "fix/cache" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: /Switch project/ }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Web console" }));
+  expect(await screen.findByText("No commits yet")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "fix/cache" })).toBeNull();
+});
+
+it("closes the mobile drawer on selection", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  render(<Dashboard />);
+  fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
+  const drawer = await screen.findByRole("dialog");
+  fireEvent.click(within(drawer).getByRole("button", { name: "Git Graph" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(await screen.findByText("Keep the selected run after refresh")).toBeDefined();
+});
+
+it("requests the reviewed version and target only on an explicit merge", async () => {
+  const write = vi.fn(async () => ({}));
+  render(<Dashboard write={write} />);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  await screen.findByText(/Work report · v3/);
+  expect(write).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "Merge" }));
+  expect(write).toHaveBeenCalledWith("checkouts/history:deliver", { version: 3, how: "merge", into: "main" });
+  await screen.findByText("Merge requested.");
+});
+it("starts a full run from the selected worktree menu", async () => {
+  const write = vi.fn(async () => ({ id: "demo" }));
+  render(<Dashboard write={write} />);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Run all tests" }));
+  expect(write).toHaveBeenCalledWith("checkouts/history/runs", { scope: "full" });
+  await screen.findByText("Unit tests");
+});
+
+it("enables merge again after a fresh full run finishes ready", async () => {
+  render(<Dashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  await screen.findByText(/Work report · v3/);
+  fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Run all tests" }));
+  await screen.findByText("Passed");
+  expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(false);
+});
