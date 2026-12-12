@@ -1,6 +1,42 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 
 it("configures the shadcn component registry for this workspace", () => {
   expect(existsSync("components.json")).toBe(true);
 });
+
+const css = readFileSync("src/index.css", "utf8");
+
+function luminance(hex: string) {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const channel = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+for (const selector of [":root", ".dark"]) {
+  const block = css.split(selector + " {")[1].split("}")[0];
+  const tokens = Object.fromEntries(Array.from(block.matchAll(/--([\w-]+): (#[\da-f]{6});/gi), ([, name, hex]) => [name, hex]));
+
+  it.each([
+    ["destructive", "danger-surface"],
+    ["destructive", "danger-hover"],
+    ["primary-foreground", "primary"],
+    ["primary-foreground", "primary-hover"],
+    ["foreground", "background"],
+    ["muted-foreground", "background"],
+    ["muted-foreground", "card"],
+    ["muted-foreground", "muted"],
+    ["accent-foreground", "accent"],
+    ["primary", "background"],
+    ["card-foreground", "card"],
+    ["secondary-foreground", "secondary"],
+  ])(selector + " keeps %s legible on %s", (text, surface) => {
+    expect(tokens).toHaveProperty(text);
+    expect(tokens).toHaveProperty(surface);
+    const a = luminance(tokens[text]);
+    const b = luminance(tokens[surface]);
+    expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
+  });
+}

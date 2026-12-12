@@ -9,7 +9,7 @@
     "builtin": true,
     "browser": true
   },
-  "ignorePatterns": ["dist/**", "node_modules/**", "public/**"],
+  "ignorePatterns": ["dist/**", "storybook-static/**", "node_modules/**", "public/**"],
   "rules": {
     "react/react-in-jsx-scope": "off",
     "unicorn/consistent-function-scoping": "off",
