@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
-import { GitBranch, Ellipsis, MessageCircle, Play } from "lucide-react";
+import { GitBranch, Ellipsis, Play } from "lucide-react";
 import type { View } from "@/api/generated/report";
 import type { Listing } from "@/api/generated/config";
 import type { Changes } from "@/api/generated/git";
 import type { AgentRecord, Checkout, Run } from "@/api/generated/evidence";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -93,18 +94,17 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
   };
   return (
     <div className="flex h-full flex-col bg-card">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-7">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
         <div className="flex min-w-0 items-center gap-3">
           <MenuToggle />
-          <GitBranch className="hidden size-5 shrink-0 text-muted-foreground sm:block" />
-          <h1 className="truncate text-lg font-semibold tracking-tight" title={label(tree)}>
+          <GitBranch className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
+          <h1 className="truncate text-base font-semibold tracking-tight" title={label(tree)}>
             {label(tree)}
           </h1>
           <VerdictBadge state={verdict?.state ?? null} />
         </div>
         <div className="ml-auto flex items-center gap-2">
           <Button variant="outline" aria-expanded={chat} onClick={() => setChat(!chat)}>
-            <MessageCircle data-icon="inline-start" />
             Chat
           </Button>
           <Button
@@ -201,8 +201,8 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
         </p>
       )}
       <div className="relative flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-auto px-4 py-5 sm:px-7">
-          <Tabs value={tab} onValueChange={setTab} className="gap-6">
+        <div className="min-w-0 flex-1 overflow-auto px-4 py-5 sm:px-6">
+          <Tabs value={tab} onValueChange={setTab} className="gap-5">
             <div className="flex overflow-x-auto overflow-y-hidden">
               <TabsList aria-label="Review">
                 {["Report", "Diff", "Tests", "Agents"].map((name) => (
@@ -267,12 +267,24 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
               ) : commands.failed || commands.data?.error ? (
                 "Couldn’t load tests."
               ) : tests.length ? (
-                tests.map((test) => (
-                  <div className="flex flex-wrap justify-between gap-2 border-b py-4" key={test.name}>
-                    <strong>{test.name}</strong>
-                    <code>{test.command}</code>
-                  </div>
-                ))
+                <Table aria-label="Configured tests">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Test</TableHead>
+                      <TableHead>Command</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {tests.map((test) => (
+                      <TableRow key={test.name}>
+                        <TableCell className="font-medium">{test.name}</TableCell>
+                        <TableCell className="whitespace-normal">
+                          <code className="wrap-anywhere text-xs">{test.command}</code>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
               ) : (
                 "No tests configured"
               )}
@@ -295,12 +307,25 @@ function Report({ view }: { view: View }) {
   }
   return (
     <article className="space-y-5">
-      <div className="flex flex-wrap items-center gap-3 border-b pb-4 text-sm text-muted-foreground">
-        <h2 className="mr-auto font-semibold text-foreground">Work report · v{version}</h2>
-        <span>{facts.base}</span>
-        <span className="text-accent-foreground">+{facts.files.insertions}</span>
-        <span className="text-destructive">−{facts.files.deletions}</span>
-      </div>
+      <section className="@container space-y-3">
+        <h2 className="font-semibold">Work report · v{version}</h2>
+        <dl className="grid border-y text-[13px] @lg:grid-cols-2">
+          <div className="flex items-stretch border-b @lg:border-b-0">
+            <dt className="flex w-28 shrink-0 items-center bg-muted px-3 py-2 font-medium text-muted-foreground">Base branch</dt>
+            <dd className="px-3 py-2 wrap-anywhere">{facts.base || "None"}</dd>
+          </div>
+          <div className="flex items-stretch">
+            <dt className="flex w-28 shrink-0 items-center bg-muted px-3 py-2 font-medium text-muted-foreground">Changes</dt>
+            <dd className="flex flex-wrap items-center gap-2 px-3 py-2 tabular-nums">
+              <span>
+                {facts.files.changed} {facts.files.changed === 1 ? "file" : "files"}
+              </span>
+              <span className="text-accent-foreground">+{facts.files.insertions}</span>
+              <span className="text-destructive">−{facts.files.deletions}</span>
+            </dd>
+          </div>
+        </dl>
+      </section>
       {summary.stale && <p>The code changed after this report.</p>}
       {summary.format === "html" ? (
         <iframe
@@ -313,9 +338,9 @@ function Report({ view }: { view: View }) {
           }
         />
       ) : (
-        <div className="space-y-4 leading-7 wrap-anywhere whitespace-pre-wrap">
+        <div className="max-w-prose space-y-3 leading-6 wrap-anywhere whitespace-pre-wrap">
           {summary.text.split(/\n\n+/).map((part, index) => (
-            <p key={index} className={index === 0 && part.length < 100 ? "text-xl font-semibold tracking-tight" : ""}>
+            <p key={index} className={index === 0 && part.length < 100 ? "text-base font-semibold tracking-tight" : ""}>
               {part}
             </p>
           ))}

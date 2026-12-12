@@ -72,14 +72,14 @@ export function ChatPanel({
         )}
         {messages.map((record) => (
           <div key={record.id} className="flex flex-col gap-4">
-            <p className="max-w-[90%] self-end rounded-2xl rounded-br-sm bg-accent px-4 py-2 text-accent-foreground">{record.message}</p>
+            <p className="max-w-[90%] self-end rounded-lg rounded-br-sm bg-accent px-4 py-2 text-accent-foreground">{record.message}</p>
             <Answer read={read} record={record} />
           </div>
         ))}
         {error && <p role="alert">Couldn’t send your question. Check the report and agent connection.</p>}
       </div>
       <form
-        className="relative m-4 rounded-2xl border bg-background p-2 focus-within:ring-2 focus-within:ring-ring"
+        className="relative m-4 rounded-lg border bg-background p-2 focus-within:ring-2 focus-within:ring-ring"
         onSubmit={(e) => {
           e.preventDefault();
           void send();

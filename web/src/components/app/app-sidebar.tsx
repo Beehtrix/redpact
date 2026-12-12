@@ -73,18 +73,18 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
   return (
     <>
       <Sidebar>
-        <div className="flex flex-col gap-4 px-3 pt-4">
+        <div className="flex flex-col gap-3 px-3 pt-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="ghost"
                 disabled={!projects.length}
                 aria-label={"Switch project, " + (project?.name ?? "No project")}
-                className="h-11 w-full justify-start px-3 text-lg font-semibold tracking-tight"
+                className="h-10 w-full justify-start px-2 text-base font-semibold tracking-tight"
               >
                 <span
                   aria-hidden="true"
-                  className="size-8 shrink-0 bg-primary"
+                  className="size-6 shrink-0 bg-primary"
                   style={{ mask: 'url("' + logo + '") center / contain no-repeat' }}
                 />
                 <span className="truncate">{project?.name ?? "Projects"}</span>
@@ -112,13 +112,13 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
             variant="secondary"
             aria-label="Search"
             aria-keyshortcuts="Meta+K Control+K"
-            className="h-10 justify-start gap-3 rounded-xl px-4 text-muted-foreground"
+            className="h-8 justify-start gap-2 rounded-md px-2 text-muted-foreground"
             onClick={search}
           >
             <Search /> Search <kbd className="ml-auto font-sans text-xs">⌘ K</kbd>
           </Button>
         </div>
-        <SidebarContent className="gap-4 px-3 py-5">
+        <SidebarContent className="gap-3 px-3 py-3">
           <nav aria-label="Main">
             <SidebarGroup className="p-0">
               <SidebarGroupContent>
@@ -128,7 +128,7 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
                     return (
                       <SidebarMenuItem key={name}>
                         <SidebarMenuButton
-                          className="h-11 gap-3 rounded-xl px-4 text-[15px] [&_svg]:size-[18px]"
+                          className="h-9 gap-2 rounded-md px-2 text-sm"
                           isActive={page === name}
                           aria-current={page === name ? "page" : undefined}
                           onClick={() => select(name)}
@@ -136,7 +136,7 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
                           <Icon aria-hidden="true" strokeWidth={1.8} />
                           <span>{name}</span>
                           {name === "Inbox" && pending > 0 && (
-                            <span className="ml-auto rounded-full bg-accent px-2 text-xs font-medium text-accent-foreground">
+                            <span className="ml-auto rounded-sm bg-accent px-1.5 text-xs font-medium text-accent-foreground">
                               {pending}
                             </span>
                           )}
@@ -151,13 +151,13 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
           <SidebarSeparator className="data-horizontal:w-auto" />
           <nav aria-label="Worktrees">
             <SidebarGroup className="p-0">
-              <SidebarGroupLabel className="mb-1 px-4 text-xs font-medium text-muted-foreground">Worktrees</SidebarGroupLabel>
+              <SidebarGroupLabel className="mb-1 px-2 text-xs font-medium text-muted-foreground">Worktrees</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {trees.map((item) => (
                     <SidebarMenuItem key={item.checkoutId}>
                       <SidebarMenuButton
-                        className="h-10 gap-3 px-4"
+                        className="h-8 gap-2 px-2"
                         title={label(item)}
                         isActive={tree?.checkoutId === item.checkoutId}
                         aria-current={tree?.checkoutId === item.checkoutId ? "true" : undefined}
@@ -191,7 +191,7 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
         </SidebarContent>
 
         <div className="flex items-center gap-1 border-t p-3">
-          <Button className="flex-1 justify-start gap-3 px-4" variant="ghost" onClick={() => setPanel("Settings")}>
+          <Button className="flex-1 justify-start gap-2 px-2" variant="ghost" onClick={() => setPanel("Settings")}>
             <Settings />
             Settings
           </Button>

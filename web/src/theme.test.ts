@@ -40,3 +40,8 @@ for (const selector of [":root", ".dark"]) {
     expect((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05)).toBeGreaterThanOrEqual(4.5);
   });
 }
+
+it("uses compact Nova controls for the workspace and future registry additions", () => {
+  expect(JSON.parse(readFileSync("components.json", "utf8")).style).toBe("radix-nova");
+  expect(css).toContain("--radius: 0.375rem;");
+});

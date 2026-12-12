@@ -53,7 +53,7 @@ export function WorktreeList({
           aria-current={selectedId === checkoutId ? "true" : undefined}
           onClick={() => onSelect(checkoutId)}
           className={cn(
-            "flex min-h-12 flex-wrap items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring",
+            "flex min-h-10 flex-wrap items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium focus-visible:outline-2 focus-visible:outline-ring",
             selectedId === checkoutId ? "bg-accent text-accent-foreground" : "hover:bg-muted",
           )}
         >

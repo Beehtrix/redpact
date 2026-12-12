@@ -79,7 +79,7 @@
   --chart-3: #3e63dd;
   --chart-4: #3a5bc7;
   --chart-5: #1f2d5c;
-  --radius: 0.625rem;
+  --radius: 0.375rem;
   --sidebar: var(--card);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);

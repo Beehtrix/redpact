@@ -88,7 +88,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   }
   return (
     <TooltipProvider>
-      <SidebarProvider className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:13rem]!">
+      <SidebarProvider className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:14rem]!">
         <AppSidebar
           {...navigation}
           loading={projects.loading || inbox.loading}
@@ -117,9 +117,9 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
             />
           ) : (
             <div className="flex h-full flex-col">
-              <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-4 sm:px-7">
+              <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-3 sm:px-6">
                 <MenuToggle />
-                <h1 className="mr-auto text-lg font-semibold tracking-tight">{page}</h1>
+                <h1 className="mr-auto text-base font-semibold tracking-tight">{page}</h1>
                 {repo && repos.length > 1 && page === "Git Graph" && (
                   <Select
                     value={repo.id}
@@ -146,7 +146,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
                   <RefreshCw />
                 </Button>
               </header>
-              <div className="flex-1 overflow-auto px-4 py-5 text-sm sm:px-7">
+              <div className="flex-1 overflow-auto px-4 py-5 text-sm sm:px-6">
                 {inbox.data?.warnings?.length ? (
                   <p role="status" className="mb-4 text-muted-foreground">
                     Some worktrees couldn’t be loaded.

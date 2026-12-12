@@ -138,3 +138,12 @@ it("embeds review tabs and their panel directly in the workspace", async () => {
   fireEvent.mouseDown(screen.getByRole("tab", { name: /Diff/ }));
   expect(content?.contains(await screen.findByText("web/src/run-list.tsx"))).toBe(true);
 });
+
+it("organizes review facts and configured tests for quick scanning", async () => {
+  render(<Dashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  expect(await screen.findByText("Base branch")).toBeDefined();
+  expect(screen.getByText("8 files")).toBeDefined();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Tests/ }));
+  expect(await screen.findByRole("columnheader", { name: "Command" })).toBeDefined();
+});

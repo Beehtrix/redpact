@@ -23,7 +23,7 @@ export const Components: StoryObj = {
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-5 sm:p-10">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Redpact UI</h1>
-        <p className="text-sm text-muted-foreground">Maia · Indigo &amp; Slate</p>
+        <p className="text-sm text-muted-foreground">Nova · Indigo &amp; Slate</p>
       </header>
       <Separator />
       <section className="flex flex-col gap-3">
