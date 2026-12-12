@@ -4,7 +4,6 @@ import { ChevronRight, Ellipsis, Play, MousePointer2 } from "lucide-react";
 import { ReviewOverview } from "./review-overview";
 import { ReviewDiff } from "./review-diff";
 import { ReviewIcon } from "./reviews";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import type { View } from "@/api/generated/report";
 import type { Listing } from "@/api/generated/config";
 import type { Changes } from "@/api/generated/git";
@@ -39,8 +38,8 @@ export function ReviewDetail({
   write: Write;
   onRemoved: () => void;
 }) {
-  const [tab, setTab] = useState("Overview");
-  const [panel, setPanel] = useState("");
+  const [tab, setTab] = useState("Report");
+
   const [file, setFile] = useState("");
   const [chat, setChat] = useState(false);
   const [started, setStarted] = useState<string[]>([]);
@@ -57,7 +56,7 @@ export function ReviewDetail({
   const changes = useResource<Changes>(read, tab === "Diff" ? path + "/changes" : "", 0);
   const agents = useResource<AgentRecord[]>(
     read,
-    panel === "Agents" ? "agents?checkout=" + encodeURIComponent(tree.checkoutId) : "",
+    tab === "Agents" ? "agents?checkout=" + encodeURIComponent(tree.checkoutId) : "",
     revision,
   );
   const ids = [
@@ -126,7 +125,7 @@ export function ReviewDetail({
       return;
     }
     setHistory(false);
-    setPanel(name);
+    setTab(name);
   }
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -159,7 +158,7 @@ export function ReviewDetail({
                     setStarted((prev) => [id, ...prev]);
                     setPicked("");
                     setHistory(false);
-                    setPanel("Tests");
+                    setTab("Tests");
                   }
                 }, "Full test run requested.")
               }
@@ -170,7 +169,7 @@ export function ReviewDetail({
             <DropdownMenuItem
               onSelect={() => {
                 setHistory(true);
-                setPanel("Tests");
+                setTab("Tests");
               }}
             >
               View run history
@@ -214,25 +213,6 @@ export function ReviewDetail({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        <span className="flex-1" />
-        <Button
-          size="sm"
-          variant="outline"
-          className="rounded-full"
-          title={base ? "Merge into " + base : "Merge"}
-          disabled={!ready || busy}
-          onClick={() => {
-            if (view && ready) {
-              void act(async () => {
-                await write(path + ":deliver", { version: view.version, how: "merge", into: base });
-                setMerging(true);
-              }, "Merge requested.");
-            }
-          }}
-        >
-          {merging ? "Merging…" : "Merge"}
-        </Button>
       </header>
       {warning && <p role="status">Some worktrees couldn’t be loaded.</p>}
       {notice && (
@@ -245,13 +225,14 @@ export function ReviewDetail({
         value={tab}
         onValueChange={(name) => {
           setTab(name);
+          setHistory(false);
           setFile("");
         }}
         className="min-h-0 flex-1 gap-0"
       >
-        <div className="flex h-11 shrink-0 items-center justify-between px-3">
+        <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
           <TabsList aria-label="Review" className="gap-2 bg-transparent p-0">
-            {["Overview", "Diff"].map((name) => (
+            {["Report", "Diff", "Tests", "Agents"].map((name) => (
               <TabsTrigger
                 key={name}
                 value={name}
@@ -261,13 +242,33 @@ export function ReviewDetail({
               </TabsTrigger>
             ))}
           </TabsList>
-          <Button size="sm" variant="outline" className="rounded-full" aria-expanded={chat} onClick={() => setChat(!chat)}>
-            <MousePointer2 />
-            Agent
-          </Button>
+          <div role="group" aria-label="Worktree actions" className="ml-auto flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              className="rounded-full"
+              title={base ? "Merge into " + base : "Merge"}
+              disabled={!ready || busy}
+              onClick={() => {
+                if (view && ready) {
+                  void act(async () => {
+                    await write(path + ":deliver", { version: view.version, how: "merge", into: base });
+                    setMerging(true);
+                  }, "Merge requested.");
+                }
+              }}
+            >
+              {merging ? "Merging…" : "Merge"}
+            </Button>
+
+            <Button size="sm" variant="outline" className="rounded-full" aria-expanded={chat} onClick={() => setChat(!chat)}>
+              <MousePointer2 />
+              Agent
+            </Button>
+          </div>
         </div>
         <div className="relative flex min-h-0 flex-1">
-          <TabsContent value="Overview" className="@container min-w-0 overflow-auto">
+          <TabsContent value="Report" className="@container min-w-0 overflow-auto">
             <ReviewOverview
               tree={tree}
               view={view}
@@ -283,73 +284,57 @@ export function ReviewDetail({
           <TabsContent value="Diff" className="min-w-0 overflow-auto">
             <ReviewDiff changes={changes} filePath={file} />
           </TabsContent>
+          <TabsContent value="Tests" className="min-w-0 overflow-auto p-5">
+            {" "}
+            {history && (
+              <section className="mb-5 flex flex-col items-start gap-2">
+                <h2 className="font-semibold">Recent runs</h2>
+                {ids.length
+                  ? ids.map((id) => (
+                      <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
+                        {id}
+                      </Button>
+                    ))
+                  : "No runs yet"}
+              </section>
+            )}
+            {run.failed ? (
+              "Couldn’t load results."
+            ) : run.data ? (
+              <TestResults tests={run.data.tests ?? []} base={base} />
+            ) : commands.failed || commands.data?.error ? (
+              "Couldn’t load tests."
+            ) : tests.length ? (
+              <Table aria-label="Configured tests">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Test</TableHead>
+                    <TableHead>Command</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {tests.map((test) => (
+                    <TableRow key={test.name}>
+                      <TableCell className="font-medium">{test.name}</TableCell>
+                      <TableCell className="whitespace-normal">
+                        <code className="wrap-anywhere text-xs">{test.command}</code>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            ) : (
+              "No tests configured"
+            )}
+          </TabsContent>
+          <TabsContent value="Agents" className="min-w-0 overflow-auto p-5">
+            {agents.failed ? "Couldn’t load agents." : <AgentRuns agents={agents.data ?? []} />}
+          </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
             <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />
           </div>
         </div>
       </Tabs>
-      <Dialog
-        open={!!panel}
-        onOpenChange={(value) => {
-          if (!value) {
-            setPanel("");
-          }
-        }}
-      >
-        <DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-3xl">
-          <DialogTitle>{panel}</DialogTitle>
-          <DialogDescription>{label(tree)}</DialogDescription>
-          {panel === "Tests" ? (
-            <>
-              {" "}
-              {history && (
-                <section className="mb-5 flex flex-col items-start gap-2">
-                  <h2 className="font-semibold">Recent runs</h2>
-                  {ids.length
-                    ? ids.map((id) => (
-                        <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
-                          {id}
-                        </Button>
-                      ))
-                    : "No runs yet"}
-                </section>
-              )}
-              {run.failed ? (
-                "Couldn’t load results."
-              ) : run.data ? (
-                <TestResults tests={run.data.tests ?? []} base={base} />
-              ) : commands.failed || commands.data?.error ? (
-                "Couldn’t load tests."
-              ) : tests.length ? (
-                <Table aria-label="Configured tests">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Test</TableHead>
-                      <TableHead>Command</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tests.map((test) => (
-                      <TableRow key={test.name}>
-                        <TableCell className="font-medium">{test.name}</TableCell>
-                        <TableCell className="whitespace-normal">
-                          <code className="wrap-anywhere text-xs">{test.command}</code>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                "No tests configured"
-              )}
-            </>
-          ) : agents.failed ? (
-            "Couldn’t load agents."
-          ) : (
-            <AgentRuns agents={agents.data ?? []} />
-          )}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

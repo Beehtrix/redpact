@@ -22,13 +22,13 @@ it("keeps the conversation across tabs and isolates worktrees", async () => {
   fireEvent.change(input, { target: { value: "What changed?" } });
   fireEvent.click(await screen.findByRole("button", { name: /View tests/ }));
   expect(await screen.findByText("go test ./...")).toBeDefined();
-  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByDisplayValue("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   expect(await screen.findByText("What changed?")).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Agents" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Agents" }));
   expect(await screen.findByText("Codex · Review")).toBeDefined();
-  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
   expect(screen.queryByText("What changed?")).toBeNull();
@@ -108,7 +108,7 @@ it("enables merge again after a fresh full run finishes ready", async () => {
   fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitem", { name: "Run all tests" }));
   await screen.findByText("Passed");
-  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(false);
 });
 
@@ -181,13 +181,15 @@ it("filters pending and all reviews without mixing worktrees", async () => {
   expect(inbox.getByText("fix/cache")).toBeDefined();
 });
 
-it("opens the first review beside the queue with a two-tab detail", async () => {
+it("opens the first review beside the queue with Redpact tabs and adjacent actions", async () => {
   render(<Dashboard />);
   expect(await screen.findByRole("heading", { name: "Reviews" })).toBeDefined();
   const main = within(screen.getByRole("main"));
   expect(await main.findByText("Activity")).toBeDefined();
   expect(main.getByText("Files changed")).toBeDefined();
-  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Diff"]);
+  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Report", "Diff", "Tests", "Agents"]);
+  expect(main.getByRole("tab", { name: "Report", selected: true })).toBeDefined();
+  expect(main.getByRole("button", { name: "Merge" }).nextElementSibling).toBe(main.getByRole("button", { name: "Agent" }));
 });
 
 it("opens the chosen file first and keeps the chat draft across review tabs", async () => {
