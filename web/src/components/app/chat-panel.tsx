@@ -22,6 +22,7 @@ export function ChatPanel({
   const [messages, setMessages] = useState<AgentRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const last = messages.at(-1);
   async function send() {
@@ -53,8 +54,11 @@ export function ChatPanel({
       aria-label="Ask Agent"
       className="absolute inset-0 z-10 flex min-h-0 flex-col border-l bg-card md:static md:w-[32%] md:min-w-64 lg:min-w-80 lg:max-w-md"
     >
-      <div className="flex h-14 shrink-0 items-center justify-between border-b px-5">
-        <h2 className="font-semibold">Ask Agent</h2>
+      <div className="flex h-11 shrink-0 items-center justify-between border-b px-4">
+        <h2 className="flex items-center gap-2 font-medium">
+          <MessagesSquare className="size-4 text-muted-foreground" />
+          Ask Agent
+        </h2>
         <Button variant="ghost" size="icon-sm" aria-label="Close chat" onClick={onClose}>
           <X />
         </Button>
@@ -65,9 +69,26 @@ export function ChatPanel({
         className="flex flex-1 flex-col gap-5 overflow-auto p-5 text-sm leading-6 wrap-anywhere whitespace-pre-wrap"
       >
         {!messages.length && (
-          <div className="m-auto flex flex-col items-center gap-3 text-muted-foreground">
-            <MessagesSquare className="size-7" />
-            Ask about this worktree
+          <div className="mt-auto space-y-2">
+            <h3 className="mb-3 text-sm font-medium">Ask about this worktree</h3>
+            {[
+              ["Summarize changes", "Summarize the changes and explain why they were made."],
+              ["Check risks", "Which changes should I review most closely before merging?"],
+              ["Review tests", "What did the tests cover and what might still be untested?"],
+            ].map(([name, prompt]) => (
+              <Button
+                key={name}
+                disabled={!!draft || busy}
+                variant="outline"
+                className="w-full justify-start text-muted-foreground"
+                onClick={() => {
+                  setDraft(prompt);
+                  input.current?.focus();
+                }}
+              >
+                {name}
+              </Button>
+            ))}
           </div>
         )}
         {messages.map((record) => (
@@ -79,13 +100,14 @@ export function ChatPanel({
         {error && <p role="alert">Couldn’t send your question. Check the report and agent connection.</p>}
       </div>
       <form
-        className="relative m-4 rounded-lg border bg-background p-2 focus-within:ring-2 focus-within:ring-ring"
+        className="relative m-3 rounded-xl border bg-background p-2 focus-within:border-foreground/30"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
         }}
       >
         <Textarea
+          ref={input}
           aria-label="Question"
           placeholder="Ask a question…"
           disabled={busy}

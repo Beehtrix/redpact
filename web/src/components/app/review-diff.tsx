@@ -1,4 +1,6 @@
 // Adapted from ln-dev7/circle components/common/reviews/review-diff.tsx (MIT, licenses/circle.txt).
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Popover } from "radix-ui";
 import { Check, FileCode2, GitCommitHorizontal, ListFilter, Search } from "lucide-react";
@@ -25,14 +27,17 @@ export function ReviewDiff({
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(filePath);
 
+  const [hideReviewed, setHideReviewed] = useState(false);
   const [showFiles, setShowFiles] = useState(true);
   const list = useRef<HTMLDivElement>(null);
   const counts = useMemo(() => new Map(stats.map((stat) => [stat.path, stat])), [stats]);
   const files = useMemo(() => {
-    const items = (changes.data?.files ?? []).filter((file) => file.path.toLowerCase().includes(query.trim().toLowerCase()));
+    const items = (changes.data?.files ?? []).filter(
+      (file) => (!hideReviewed || !reviewed.has(file.path)) && file.path.toLowerCase().includes(query.trim().toLowerCase()),
+    );
     const first = items.find((f) => f.path === filePath);
     return first ? [first, ...items.filter((f) => f !== first)] : items;
-  }, [changes.data, filePath, query]);
+  }, [changes.data, filePath, query, hideReviewed, reviewed]);
   const active = files.find((file) => file.path === selected) ?? files[0];
   function jump(path: string) {
     setSelected(path);
@@ -56,6 +61,8 @@ export function ReviewDiff({
       </p>
     );
   }
+  const total = changes.data.files.length;
+  const complete = changes.data.files.filter((item) => reviewed.has(item.path)).length;
   return (
     <div className="@container flex h-full flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
@@ -113,6 +120,15 @@ export function ReviewDiff({
           />
         </div>
       </div>
+      <div className="flex items-center gap-3 border-b bg-card px-4 py-1 text-xs text-muted-foreground">
+        <Progress aria-label="File review progress" className="max-w-20" value={(complete / total) * 100} />
+        <span>
+          {complete} of {total} reviewed
+        </span>
+        <Button variant="ghost" size="xs" className="ml-auto" aria-pressed={hideReviewed} onClick={() => setHideReviewed(!hideReviewed)}>
+          {hideReviewed ? "Show reviewed" : "Hide reviewed"}
+        </Button>
+      </div>
       {changes.data.truncated && <p className="px-4 py-1 text-xs">Showing part of the changes.</p>}
       {!files.length ? (
         <p className="p-4 text-muted-foreground">No matching files</p>
@@ -136,16 +152,18 @@ export function ReviewDiff({
                     className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent/50 aria-current:bg-accent"
                   >
                     <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="truncate font-medium">{name}</span>
-                    <span className="hidden truncate text-muted-foreground @min-[820px]:inline">
-                      {file.path.slice(0, file.path.lastIndexOf("/") + 1)}
+                    <span className="min-w-0 text-left">
+                      <span className="block truncate font-medium">{name}</span>
+                      <span className="block truncate text-[11px] text-muted-foreground">
+                        {file.path.slice(0, file.path.lastIndexOf("/") + 1)}
+                      </span>
                     </span>
                   </button>
                 );
               })}
             </nav>
           )}
-          <div ref={list} className="min-w-0 flex-1 space-y-3 overflow-y-auto p-3">
+          <div ref={list} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-3 @min-[820px]:p-5">
             {files.map((file, i) => (
               <FileDiff
                 key={file.path}

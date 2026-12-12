@@ -234,3 +234,30 @@ it("filters changed files, opens the selected diff and keeps reviewed files mark
   fireEvent.click(screen.getByRole("button", { name: /Commits/ }));
   expect(await screen.findByText("Group recent runs by branch")).toBeDefined();
 });
+
+it("shows the complete project sidebar as a standalone story", async () => {
+  const sidebar = await import("./reviews.stories");
+  const { QueueByStatus } = composeStories(sidebar);
+  render(<QueueByStatus />);
+  expect(screen.getByRole("button", { name: /Switch project/ })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
+  expect(screen.getByRole("button", { name: "fix/cache" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.queryByRole("tablist")).toBeNull();
+});
+
+it("keeps report evidence, file progress and test actions in their respective views", async () => {
+  render(<Dashboard />);
+  expect(await screen.findByRole("region", { name: "Work report" })).toBeDefined();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
+  expect(await screen.findByText("0 of 8 reviewed")).toBeDefined();
+  fireEvent.click(screen.getByRole("checkbox", { name: "Reviewed web/src/run-list.tsx" }));
+  expect(screen.getByText("1 of 8 reviewed")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Hide reviewed" }));
+  expect(screen.queryByText("web/src/run-list.tsx")).toBeNull();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Tests" }));
+  expect(screen.getByRole("button", { name: "Run history" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));
+  expect(await screen.findByText("Passed")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  expect(screen.getByRole("button", { name: "Summarize changes" })).toBeDefined();
+});

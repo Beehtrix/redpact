@@ -1,6 +1,6 @@
 import type { View } from "@/api/generated/report";
 import type { State } from "@/api/generated/evidence";
-import { ArrowLeft, ArrowRight, Bot, FileCode2, FlaskConical } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, MessagesSquare, FileCode2, FlaskConical, GitBranch } from "lucide-react";
 import { VerdictBadge } from "@/components/work/worktree-list";
 import { CommitHistory } from "@/components/work/commit-history";
 import { type Tree, label } from "./navigation";
@@ -28,74 +28,73 @@ export function ReviewOverview({
 }) {
   const author = view?.facts.commits?.[0]?.author;
   return (
-    <div className="mx-auto grid max-w-[1260px] grid-cols-1 gap-7 px-5 pt-7 pb-12 @min-[640px]:grid-cols-[minmax(0,1fr)_26%] @min-[640px]:gap-[5%] @min-[640px]:px-[6%]">
-      <div className="min-w-0">
-        <div className="px-2">
-          <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">{title || tree.title || label(tree)}</h1>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            {author && (
-              <>
-                <span className="grid size-4 place-items-center rounded-full bg-success text-[10px] text-white">{author[0]}</span>
-                <span className="text-foreground">{author}</span>·
-              </>
-            )}
-            {base && (
-              <>
-                <span className="sr-only">Base branch</span>
-                <code>{base}</code>
-                <ArrowLeft className="size-3" />
-              </>
-            )}
-            <code className="truncate">{label(tree)}</code>
-          </div>
-        </div>
-        <button
-          className="my-5 flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-[13px] text-muted-foreground hover:bg-accent"
-          onClick={() => open("Tests")}
-        >
-          <FlaskConical className="size-4" />
-          {tests} {tests === 1 ? "test" : "tests"}
-          <span className="ml-auto">View tests</span>
-          <ArrowRight className="size-3.5" />
-        </button>
-        <div className="px-2 text-[15px] leading-6">
-          {view?.summary ? (
-            <Report view={view} hasTitle={!!title} />
-          ) : failed ? (
-            "Couldn’t load the report."
-          ) : loading ? (
-            "Loading report…"
-          ) : (
-            "No report yet"
-          )}
-        </div>
-        <section className="mt-8 space-y-4 px-2 text-[13px] text-muted-foreground">
-          <h2 className="font-medium">Activity</h2>
-          <CommitHistory commits={view?.facts.commits ?? []} />
-        </section>
-        <button
-          onClick={() => open("Chat")}
-          className="mt-5 flex w-full items-center gap-2 rounded-xl border bg-card px-4 py-3 text-[15px] text-muted-foreground shadow-xs hover:border-ring"
-        >
-          <Bot className="size-4" />
-          Ask a question…
-          <ArrowRight className="ml-auto size-4" />
-        </button>
+    <section aria-label="Work report" className="mx-auto max-w-6xl px-5 py-6 @min-[720px]:px-10 @min-[720px]:py-9">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <VerdictBadge state={status} />
+        {author && <span>{author}</span>}
+        {tree.report?.submittedAt && (
+          <time dateTime={tree.report.submittedAt}>
+            {new Date(tree.report.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+          </time>
+        )}
       </div>
-      <aside className="min-w-0 space-y-7 pt-1 text-[13px]">
-        <div>
-          <h2 className="mb-3 font-medium text-muted-foreground">Status</h2>
-          <VerdictBadge state={status} />
+      <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">{title || tree.title || label(tree)}</h1>
+      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+        <GitBranch className="size-3.5 shrink-0" />
+        {base && (
+          <>
+            <span className="sr-only">Base branch</span>
+            <code className="truncate">{base}</code>
+            <ArrowLeft className="size-3 shrink-0" />
+          </>
+        )}
+        <code className="truncate">{label(tree)}</code>
+      </div>
+      <div className="mt-6 grid gap-8 border-t pt-6 @min-[630px]:grid-cols-[minmax(0,1fr)_minmax(190px,27%)]">
+        <div className="min-w-0">
+          <div className="text-[15px] leading-6">
+            {view?.summary ? (
+              <Report view={view} hasTitle={!!title} />
+            ) : failed ? (
+              "Couldn’t load the report."
+            ) : loading ? (
+              "Loading report…"
+            ) : (
+              "No report yet"
+            )}
+          </div>
+
+          <button
+            onClick={() => open("Chat")}
+            className="mt-5 inline-flex items-center gap-2 rounded-md py-1 text-sm text-muted-foreground hover:text-foreground"
+          >
+            <MessagesSquare className="size-4" />
+            Ask about this report
+          </button>
+          <section className="mt-7 space-y-4 border-t pt-5 text-sm">
+            <h2 className="font-medium">Activity</h2>
+            <CommitHistory commits={view?.facts.commits ?? []} />
+          </section>
         </div>
-        <FilesPanel tree={tree} count={view?.facts.files.changed} open={open} />
-      </aside>
-    </div>
+        <aside className="min-w-0 space-y-6 @min-[630px]:border-l @min-[630px]:pl-5">
+          <button
+            onClick={() => open("Tests")}
+            className="flex w-full items-center gap-2 rounded-md text-sm font-medium hover:text-primary"
+          >
+            <FlaskConical className="size-4 text-muted-foreground" />
+            View tests<span className="ml-auto tabular-nums text-muted-foreground">{tests}</span>
+            <ArrowUpRight className="size-3.5 text-muted-foreground" />
+          </button>
+          <FilesPanel tree={tree} count={view?.facts.files.changed} open={open} />
+        </aside>
+      </div>
+    </section>
   );
 }
 function FilesPanel({ tree, count, open }: { tree: Tree; count?: number; open: (name: "Diff", file?: string) => void }) {
   return (
     <section>
-      <h2 className="mb-2 font-medium text-muted-foreground">Files changed</h2>
+      <h2 className="mb-2 font-medium">Files changed</h2>
       {!!tree.files?.length && count !== undefined && <span className="sr-only">{count} files</span>}
       {tree.files?.map((file) => (
         <button
@@ -128,8 +127,8 @@ function Report({ view, hasTitle }: { view: View; hasTitle: boolean }) {
   }
   return (
     <article className="space-y-4">
-      <div className="sr-only">
-        <h2 className="mr-auto font-semibold">Work report · v{version}</h2>
+      <div className="text-sm text-muted-foreground">
+        <h2 className="font-medium">Work report · v{version}</h2>
       </div>
       {summary.stale && <p>The code changed after this report.</p>}
       {summary.format === "html" ? (

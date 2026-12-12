@@ -122,6 +122,18 @@ export function ReviewDetail({
       : "";
   const hasTitle = !!title && title.length <= 110;
 
+  function runAll() {
+    void act(async () => {
+      const result = (await write(path + "/runs", { scope: "full" })) as Run;
+      const id = result.id;
+      if (id) {
+        setStarted((prev) => [id, ...prev]);
+        setPicked("");
+        setHistory(false);
+        setTab("Tests");
+      }
+    }, "Full test run requested.");
+  }
   function open(name: "Tests" | "Chat" | "Diff", filePath = "") {
     if (name === "Chat") {
       setChat(true);
@@ -156,21 +168,7 @@ export function ReviewDetail({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem
-              disabled={running}
-              onSelect={() =>
-                void act(async () => {
-                  const result = (await write(path + "/runs", { scope: "full" })) as Run;
-                  const id = result.id;
-                  if (id) {
-                    setStarted((prev) => [id, ...prev]);
-                    setPicked("");
-                    setHistory(false);
-                    setTab("Tests");
-                  }
-                }, "Full test run requested.")
-              }
-            >
+            <DropdownMenuItem disabled={running} onSelect={runAll}>
               <Play />
               Run all tests
             </DropdownMenuItem>
@@ -277,48 +275,67 @@ export function ReviewDetail({
               stats={tree.files ?? []}
             />
           </TabsContent>
-          <TabsContent value="Tests" className="min-w-0 overflow-auto p-5">
-            {" "}
-            {history && (
-              <section className="mb-5 flex flex-col items-start gap-2">
-                <h2 className="font-semibold">Recent runs</h2>
-                {ids.length
-                  ? ids.map((id) => (
-                      <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
-                        {id}
-                      </Button>
-                    ))
-                  : "No runs yet"}
-              </section>
-            )}
-            {run.failed ? (
-              "Couldn’t load results."
-            ) : run.data ? (
-              <TestResults tests={run.data.tests ?? []} base={base} />
-            ) : commands.failed || commands.data?.error ? (
-              "Couldn’t load tests."
-            ) : tests.length ? (
-              <Table aria-label="Configured tests">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Test</TableHead>
-                    <TableHead>Command</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {tests.map((test) => (
-                    <TableRow key={test.name}>
-                      <TableCell className="font-medium">{test.name}</TableCell>
-                      <TableCell className="whitespace-normal">
-                        <code className="wrap-anywhere text-xs">{test.command}</code>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              "No tests configured"
-            )}
+          <TabsContent value="Tests" className="min-w-0 overflow-auto">
+            <div className="mx-auto max-w-5xl px-5 py-7 lg:px-10">
+              <div className="mb-6 flex flex-wrap items-center gap-2">
+                <div className="mr-auto">
+                  <h1 className="text-xl font-semibold tracking-tight">Tests</h1>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {run.data ? run.data.status : tests.length + " configured"} · {label(tree)}
+                  </p>
+                </div>
+                <Button variant="ghost" size="sm" aria-expanded={history} onClick={() => setHistory(!history)}>
+                  Run history
+                </Button>
+                <Button variant="outline" size="sm" disabled={busy || running} onClick={runAll}>
+                  {running ? "Running…" : "Run all tests"}
+                </Button>
+              </div>
+              {history && (
+                <section className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
+                  <h2 className="font-semibold">Recent runs</h2>
+                  {ids.length
+                    ? ids.map((id) => (
+                        <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
+                          {id}
+                        </Button>
+                      ))
+                    : "No runs yet"}
+                </section>
+              )}
+              <div className="overflow-hidden rounded-lg border bg-card">
+                {run.loading || (!run.data && commands.loading) ? (
+                  "Loading tests…"
+                ) : run.failed ? (
+                  "Couldn’t load results."
+                ) : run.data ? (
+                  <TestResults tests={run.data.tests ?? []} base={base} />
+                ) : commands.failed || commands.data?.error ? (
+                  "Couldn’t load tests."
+                ) : tests.length ? (
+                  <Table aria-label="Configured tests">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Test</TableHead>
+                        <TableHead>Command</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {tests.map((test) => (
+                        <TableRow key={test.name}>
+                          <TableCell className="font-medium">{test.name}</TableCell>
+                          <TableCell className="whitespace-normal">
+                            <code className="wrap-anywhere text-xs">{test.command}</code>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <p className="p-5 text-muted-foreground">No tests configured</p>
+                )}
+              </div>
+            </div>
           </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
             <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />

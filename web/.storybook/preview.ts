@@ -14,7 +14,7 @@ const preview: Preview = {
   ],
   parameters: {
     backgrounds: { disable: true },
-    options: { storySort: { order: ["Redpact", ["App", "Review toolbar", "*"], "UI", ["Overview", "*"], "Foundations"] } },
+    options: { storySort: { order: ["Redpact", ["App", "Sidebar", "*"], "UI", ["Overview", "*"], "Foundations"] } },
   },
 };
 
