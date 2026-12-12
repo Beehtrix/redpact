@@ -19,10 +19,10 @@ export const Navigation: StoryObj<typeof Sidebar> = {
       <Sidebar>
         <SidebarContent>
           <SidebarGroup>
-            <SidebarGroupLabel>Pages</SidebarGroupLabel>
+            <SidebarGroupLabel>Reviews</SidebarGroupLabel>
             <SidebarMenu>
               <SidebarMenuItem>
-                <SidebarMenuButton isActive>Work</SidebarMenuButton>
+                <SidebarMenuButton isActive>feat/run-history</SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroup>

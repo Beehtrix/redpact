@@ -26,8 +26,8 @@ it("keeps the conversation across tabs and isolates worktrees", async () => {
   expect(screen.getByDisplayValue("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   expect(await screen.findByText("What changed?")).toBeDefined();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Agents" }));
-  expect(await screen.findByText("Codex · Review")).toBeDefined();
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
+  expect(await screen.findByText("web/src/run-list.tsx")).toBeDefined();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
@@ -187,7 +187,8 @@ it("opens the first review beside the queue with Redpact tabs and adjacent actio
   const main = within(screen.getByRole("main"));
   expect(await main.findByText("Activity")).toBeDefined();
   expect(main.getByText("Files changed")).toBeDefined();
-  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Report", "Diff", "Tests", "Agents"]);
+  expect(main.queryByText("Agents")).toBeNull();
+  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Report", "Diff", "Tests"]);
   expect(main.getByRole("tab", { name: "Report", selected: true })).toBeDefined();
   expect(main.getByRole("button", { name: "Merge" }).classList.contains("bg-primary")).toBe(true);
   expect(main.getByRole("button", { name: "Merge" }).nextElementSibling).toBe(main.getByRole("button", { name: "Agent" }));

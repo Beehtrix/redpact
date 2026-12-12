@@ -60,7 +60,7 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
   }
   return (
     <>
-      <Sidebar className="**:data-[slot=sidebar-inner]:bg-foreground/[0.04]">
+      <Sidebar>
         <div className="flex h-11 shrink-0 items-center gap-1 px-3">
           <h2 aria-label="Reviews" className="mr-auto">
             <DropdownMenu>

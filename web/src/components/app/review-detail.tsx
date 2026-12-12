@@ -1,13 +1,14 @@
 // Reviews split view adapted from github.com/ln-dev7/circle (MIT, licenses/circle.txt).
 import { useState, useEffect } from "react";
-import { ChevronRight, Ellipsis, Play, MousePointer2 } from "lucide-react";
+import { ChevronRight, Ellipsis, Play } from "lucide-react";
+import { ReviewToolbar } from "./review-toolbar";
 import { ReviewOverview } from "./review-overview";
 import { ReviewDiff } from "./review-diff";
 import { ReviewIcon } from "./reviews";
 import type { View } from "@/api/generated/report";
 import type { Listing } from "@/api/generated/config";
 import type { Changes } from "@/api/generated/git";
-import type { AgentRecord, Checkout, Run } from "@/api/generated/evidence";
+import type { Checkout, Run } from "@/api/generated/evidence";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,8 +18,8 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { AgentRuns } from "@/components/work/agent-runs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+
 import { TestResults } from "@/components/work/test-results";
 import { label, type Tree } from "./navigation";
 import { MenuToggle } from "./app-sidebar";
@@ -66,11 +67,6 @@ export function ReviewDetail({
     }
     setReview({ changedAt, paths });
   }
-  const agents = useResource<AgentRecord[]>(
-    read,
-    tab === "Agents" ? "agents?checkout=" + encodeURIComponent(tree.checkoutId) : "",
-    revision,
-  );
   const ids = [
     ...new Set(
       [...started, tree.run?.id, checkout.data?.lastRunId, checkout.data?.lastFullRunId, view?.facts.runId].filter(
@@ -126,7 +122,7 @@ export function ReviewDetail({
       : "";
   const hasTitle = !!title && title.length <= 110;
 
-  function open(name: "Tests" | "Chat" | "Agents" | "Diff", filePath = "") {
+  function open(name: "Tests" | "Chat" | "Diff", filePath = "") {
     if (name === "Chat") {
       setChat(true);
       return;
@@ -242,42 +238,21 @@ export function ReviewDetail({
         }}
         className="min-h-0 flex-1 gap-0"
       >
-        <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
-          <TabsList aria-label="Review" className="gap-2 bg-transparent p-0">
-            {["Report", "Diff", "Tests", "Agents"].map((name) => (
-              <TabsTrigger
-                key={name}
-                value={name}
-                className="h-7 flex-none rounded-full border-border bg-card px-2.5 text-[13px] shadow-xs data-active:bg-accent data-active:border-foreground/25"
-              >
-                {name}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div role="group" aria-label="Worktree actions" className="ml-auto flex items-center gap-2">
-            <Button
-              size="sm"
-              className="rounded-full"
-              title={base ? "Merge into " + base : "Merge"}
-              disabled={!ready || busy}
-              onClick={() => {
-                if (view && ready) {
-                  void act(async () => {
-                    await write(path + ":deliver", { version: view.version, how: "merge", into: base });
-                    setMerging(true);
-                  }, "Merge requested.");
-                }
-              }}
-            >
-              {merging ? "Merging…" : "Merge"}
-            </Button>
-
-            <Button size="sm" variant="outline" className="rounded-full" aria-expanded={chat} onClick={() => setChat(!chat)}>
-              <MousePointer2 />
-              Agent
-            </Button>
-          </div>
-        </div>
+        <ReviewToolbar
+          base={base}
+          disabled={!ready || busy}
+          merging={merging}
+          chat={chat}
+          onAgent={() => setChat(!chat)}
+          onMerge={() => {
+            if (view && ready) {
+              void act(async () => {
+                await write(path + ":deliver", { version: view.version, how: "merge", into: base });
+                setMerging(true);
+              }, "Merge requested.");
+            }
+          }}
+        />
         <div className="relative flex min-h-0 flex-1">
           <TabsContent value="Report" className="@container min-w-0 overflow-auto">
             <ReviewOverview
@@ -344,9 +319,6 @@ export function ReviewDetail({
             ) : (
               "No tests configured"
             )}
-          </TabsContent>
-          <TabsContent value="Agents" className="min-w-0 overflow-auto p-5">
-            {agents.failed ? "Couldn’t load agents." : <AgentRuns agents={agents.data ?? []} />}
           </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
             <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />

@@ -2,14 +2,27 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GitBranch } from "lucide-react";
 import { Button } from "./components/ui/button";
 
-const surfaces = ["background", "foreground", "primary", "primary-hover", "accent", "accent-foreground", "muted-foreground", "destructive"];
+const surfaces = [
+  "background",
+  "sidebar",
+  "card",
+  "popover",
+  "border",
+  "foreground",
+  "primary",
+  "primary-hover",
+  "accent",
+  "accent-foreground",
+  "muted-foreground",
+  "destructive",
+];
 
 function Workspace() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Redpact</h1>
-        <p className="text-sm text-muted-foreground">Linear · Inter</p>
+        <p className="text-sm text-muted-foreground">Circle · Linear · Inter</p>
       </header>
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">Worktree actions</h2>
@@ -19,8 +32,12 @@ function Workspace() {
             <code className="text-sm">feat/storybook</code>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline">View changes</Button>
-            <Button>Run tests</Button>
+            <Button size="sm" className="rounded-full">
+              Merge
+            </Button>
+            <Button size="sm" className="rounded-full" variant="outline">
+              Agent
+            </Button>
           </div>
         </div>
       </section>

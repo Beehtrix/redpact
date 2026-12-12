@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { Graph } from "@/api/generated/git";
 import { App } from "./app";
-import type { Tree, Workspace } from "./navigation";
+import { rows, paths } from "./review-examples";
+import type { Workspace } from "./navigation";
 
 const meta = {
   title: "Redpact/App",
@@ -17,40 +18,6 @@ const projects: Workspace[] = ["Redpact", "Web console"].map((name, index) => ({
   name,
   repos: [{ id: String(index), known: true, name }],
 }));
-const paths = [
-  "web/src/run-list.tsx",
-  "web/src/run-list.test.tsx",
-  "web/src/selection.ts",
-  "web/src/selection.test.ts",
-  "web/src/history.ts",
-  "web/src/history.test.ts",
-  "web/src/run.tsx",
-  "web/src/run.test.tsx",
-];
-const common = { base: "main", path: "/projects/redpact", report: null, run: null };
-const rows: Tree[] = [
-  {
-    ...common,
-    files: paths.map((path, i) => ({ path, insertions: [32, 42, 12, 20, 8, 14, 10, 8][i], deletions: [12, 2, 4, 0, 4, 0, 10, 0][i] })),
-    report: { id: "history", state: "review", submittedAt: "2026-12-10" },
-    checkoutId: "history",
-    repoId: "0",
-    repo: "redpact",
-    branch: "feat/run-history",
-    group: "needs_you",
-    verdict: { state: "ready", reasons: [] },
-  },
-  {
-    ...common,
-    checkoutId: "cache",
-    repoId: "0",
-    repo: "redpact",
-    branch: "fix/cache",
-    group: "blocked",
-    verdict: { state: "blocked", reasons: ["new_failures"] },
-  },
-  { ...common, checkoutId: "setup", repoId: "0", repo: "redpact", branch: "feat/setup", group: "in_progress", verdict: null },
-];
 const history: [string, string, string, string][] = [
   ["93b1c79", "f84bd21", "Keep the selected run after refresh", "Alex Kim"],
   ["1601ae7", "03fde19", "Isolate each worktree’s cache", "Sam Lee"],
@@ -126,8 +93,6 @@ const data: Record<string, unknown> = {
     ],
   },
   "repos/1/tests": { tests: [] },
-  "agents?checkout=history": [{ id: "review", role: "ask", cli: "codex", state: "exited", exitCode: 0 }],
-  "agents?checkout=setup": [{ id: "setup", role: "setup", cli: "claude", state: "running", exitCode: null }],
 };
 export const WorkspaceReview: Story = {
   args: {
@@ -143,3 +108,26 @@ export const Offline: Story = {
     },
   },
 };
+
+export const FileChanges: Story = {
+  args: WorkspaceReview.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Diff" }));
+    await canvas.findByRole("searchbox", { name: "Filter files" });
+  },
+};
+export const Tests: Story = {
+  args: WorkspaceReview.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Tests" }));
+    await canvas.findByText("go test ./...");
+  },
+};
+export const AgentChat: Story = {
+  args: WorkspaceReview.args,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Agent" }));
+    await canvas.findByRole("textbox", { name: "Question" });
+  },
+};
+export const Blocked: Story = { args: { ...WorkspaceReview.args, initialCheckout: "cache" } };

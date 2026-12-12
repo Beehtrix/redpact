@@ -1,3 +1,4 @@
+import { ToolbarPreview } from "./components/app/toolbar-preview";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleCheck, CircleX, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -23,8 +24,12 @@ export const Components: StoryObj = {
     <main className="mx-auto flex max-w-3xl flex-col gap-6 p-5 sm:p-10">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Redpact UI</h1>
-        <p className="text-sm text-muted-foreground">Nova · Linear</p>
+        <p className="text-sm text-muted-foreground">Circle · Linear</p>
       </header>
+      <section className="space-y-3">
+        <h2 className="font-semibold">Worktree review</h2>
+        <ToolbarPreview />
+      </section>
       <Separator />
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Actions</h2>

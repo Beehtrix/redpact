@@ -22,7 +22,7 @@ export function ReviewOverview({
   base: string;
   status: State | null;
   tests: number;
-  open: (name: "Tests" | "Chat" | "Agents" | "Diff", file?: string) => void;
+  open: (name: "Tests" | "Chat" | "Diff", file?: string) => void;
   loading: boolean;
   failed?: boolean;
 }) {
@@ -87,17 +87,6 @@ export function ReviewOverview({
           <h2 className="mb-3 font-medium text-muted-foreground">Status</h2>
           <VerdictBadge state={status} />
         </div>
-        <div>
-          <h2 className="mb-2 font-medium text-muted-foreground">Review</h2>
-          <button onClick={() => open("Agents")} className="flex items-center gap-2 py-1 hover:underline">
-            <Bot className="size-4" />
-            Agents
-          </button>
-          <button onClick={() => open("Diff")} className="flex items-center gap-2 py-1 hover:underline">
-            <FileCode2 className="size-4" />
-            View changes
-          </button>
-        </div>
         <FilesPanel tree={tree} count={view?.facts.files.changed} open={open} />
       </aside>
     </div>
@@ -126,6 +115,9 @@ function FilesPanel({ tree, count, open }: { tree: Tree; count?: number; open: (
           {count ?? 0} files
         </button>
       )}
+      <button onClick={() => open("Diff")} className="mt-2 text-xs text-muted-foreground hover:text-foreground hover:underline">
+        View changes
+      </button>
     </section>
   );
 }
