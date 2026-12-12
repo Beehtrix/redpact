@@ -189,6 +189,7 @@ it("opens the first review beside the queue with Redpact tabs and adjacent actio
   expect(main.getByText("Files changed")).toBeDefined();
   expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Report", "Diff", "Tests", "Agents"]);
   expect(main.getByRole("tab", { name: "Report", selected: true })).toBeDefined();
+  expect(main.getByRole("button", { name: "Merge" }).classList.contains("bg-primary")).toBe(true);
   expect(main.getByRole("button", { name: "Merge" }).nextElementSibling).toBe(main.getByRole("button", { name: "Agent" }));
 });
 
@@ -202,4 +203,33 @@ it("opens the chosen file first and keeps the chat draft across review tabs", as
       Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(screen.getByDisplayValue("Why?")).toBeDefined();
+});
+
+it("suppresses the click ring until keyboard navigation resumes", async () => {
+  render(<Dashboard />);
+  const tab = await screen.findByRole("tab", { name: "Tests" });
+  fireEvent.pointerDown(tab);
+  fireEvent.mouseDown(tab);
+  expect(tab.hasAttribute("data-pointer-focus")).toBe(true);
+  fireEvent.keyDown(tab, { key: "ArrowRight" });
+  expect(tab.hasAttribute("data-pointer-focus")).toBe(false);
+});
+
+it("filters changed files, opens the selected diff and keeps reviewed files marked when clearing the filter", async () => {
+  render(<Dashboard />);
+  fireEvent.mouseDown(await screen.findByRole("tab", { name: "Diff" }));
+  const filter = await screen.findByRole("searchbox", { name: "Filter files" });
+  fireEvent.change(filter, { target: { value: "selection.test" } });
+  expect(screen.queryByText("web/src/run-list.tsx")).toBeNull();
+  const reviewed = screen.getByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" });
+  fireEvent.click(reviewed);
+  fireEvent.change(filter, { target: { value: "" } });
+  expect(screen.getByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Report" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
+  expect((await screen.findByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" })).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "Show web/src/history.ts" }));
+  expect(screen.getByRole("button", { name: "web/src/history.ts" }).getAttribute("aria-expanded")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: /Commits/ }));
+  expect(await screen.findByText("Group recent runs by branch")).toBeDefined();
 });

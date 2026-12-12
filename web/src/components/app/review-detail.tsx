@@ -53,7 +53,19 @@ export function ReviewDetail({
   const view = report.data;
   const checkout = useResource<Checkout>(read, path, 0);
   const commands = useResource<Listing>(read, "repos/" + encodeURIComponent(tree.repoId) + "/tests", 0);
+  const [review, setReview] = useState<{ changedAt?: string; paths: Set<string> }>({ paths: new Set() });
   const changes = useResource<Changes>(read, tab === "Diff" ? path + "/changes" : "", 0);
+  const changedAt = changes.data?.changedAt;
+  const reviewed = review.changedAt === changedAt ? review.paths : new Set<string>();
+  function markReviewed(pathname: string, checked: boolean) {
+    const paths = new Set(reviewed);
+    if (checked) {
+      paths.add(pathname);
+    } else {
+      paths.delete(pathname);
+    }
+    setReview({ changedAt, paths });
+  }
   const agents = useResource<AgentRecord[]>(
     read,
     tab === "Agents" ? "agents?checkout=" + encodeURIComponent(tree.checkoutId) : "",
@@ -245,7 +257,6 @@ export function ReviewDetail({
           <div role="group" aria-label="Worktree actions" className="ml-auto flex items-center gap-2">
             <Button
               size="sm"
-              variant="outline"
               className="rounded-full"
               title={base ? "Merge into " + base : "Merge"}
               disabled={!ready || busy}
@@ -282,7 +293,14 @@ export function ReviewDetail({
             />
           </TabsContent>
           <TabsContent value="Diff" className="min-w-0 overflow-auto">
-            <ReviewDiff changes={changes} filePath={file} />
+            <ReviewDiff
+              reviewed={reviewed}
+              onReview={markReviewed}
+              changes={changes}
+              filePath={file}
+              commits={view?.facts.commits ?? []}
+              stats={tree.files ?? []}
+            />
           </TabsContent>
           <TabsContent value="Tests" className="min-w-0 overflow-auto p-5">
             {" "}

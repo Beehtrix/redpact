@@ -77,7 +77,20 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   }
   return (
     <TooltipProvider>
-      <SidebarProvider className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:15rem]!">
+      <SidebarProvider
+        onPointerDownCapture={({ target }) => {
+          if (target instanceof Element) {
+            target.closest("button")?.setAttribute("data-pointer-focus", "");
+          }
+        }}
+        onBlurCapture={({ target }) => target.removeAttribute("data-pointer-focus")}
+        onKeyDownCapture={({ target }) => {
+          if (target instanceof Element) {
+            target.closest("button")?.removeAttribute("data-pointer-focus");
+          }
+        }}
+        className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:15rem]!"
+      >
         <AppSidebar
           {...navigation}
           loading={projects.loading || inbox.loading}

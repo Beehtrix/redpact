@@ -145,3 +145,14 @@
     letter-spacing: -0.006em;
   }
 }
+
+/* Radix can focus a tab during pointer activation before the browser updates focus-visible. */
+button[data-pointer-focus]:focus {
+  --tw-ring-color: transparent;
+  --tw-ring-offset-width: 0px;
+  outline: none;
+}
+
+button[data-pointer-focus][role="tab"]:focus {
+  border-color: var(--border);
+}
