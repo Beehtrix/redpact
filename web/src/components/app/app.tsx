@@ -117,10 +117,10 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
               }}
             />
           ) : (
-            <div className="mx-auto flex max-w-6xl flex-col gap-6 p-4 sm:p-8">
-              <div className="flex items-center gap-3">
+            <div className="flex h-full flex-col">
+              <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-4 sm:px-7">
                 <MenuToggle />
-                <h1 className="mr-auto text-2xl font-semibold">{page}</h1>
+                <h1 className="mr-auto text-lg font-semibold tracking-tight">{page}</h1>
                 {repo && repos.length > 1 && page === "Git Graph" && (
                   <Select
                     value={repo.id}
@@ -146,18 +146,19 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
                 <Button variant="ghost" size="icon" aria-label="Refresh" onClick={() => setRevision((n) => n + 1)}>
                   <RefreshCw />
                 </Button>
+              </header>
+              <div className="flex-1 overflow-auto p-4 sm:p-7">
+                <Card className="mx-auto max-w-6xl">
+                  <CardContent className="min-h-52">
+                    {inbox.data?.warnings?.length ? (
+                      <p role="status" className="mb-4 text-muted-foreground">
+                        Some worktrees couldn’t be loaded.
+                      </p>
+                    ) : null}
+                    {content()}
+                  </CardContent>
+                </Card>
               </div>
-              <Card>
-                {" "}
-                <CardContent className="min-h-52">
-                  {inbox.data?.warnings?.length ? (
-                    <p role="status" className="mb-4 text-muted-foreground">
-                      Some worktrees couldn’t be loaded.
-                    </p>
-                  ) : null}
-                  {content()}
-                </CardContent>
-              </Card>
             </div>
           )}
         </main>

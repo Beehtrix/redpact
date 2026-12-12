@@ -108,3 +108,20 @@ it("enables merge again after a fresh full run finishes ready", async () => {
   await screen.findByText("Passed");
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(false);
 });
+
+it("keeps one sidebar toggle in the active header on desktop", async () => {
+  render(<Dashboard />);
+  await screen.findByRole("button", { name: "feat/run-history" });
+  for (const name of ["Git Graph", /Inbox/, "feat/run-history"]) {
+    fireEvent.click(screen.getByRole("button", { name }));
+    const header = screen.getByRole("main").querySelector("header");
+    expect(header).not.toBeNull();
+    const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
+    expect(header?.contains(toggle)).toBe(true);
+    expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+  }
+});

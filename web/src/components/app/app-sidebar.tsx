@@ -195,7 +195,6 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
             <Settings />
             Settings
           </Button>
-          <SidebarTrigger className="hidden md:flex" aria-label="Collapse sidebar" />
         </div>
       </Sidebar>
       <Dialog
@@ -249,6 +248,12 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
 }
 
 export function MenuToggle() {
-  const { open, isMobile } = useSidebar();
-  return !open || isMobile ? <SidebarTrigger aria-label="Toggle sidebar" /> : null;
+  const { open, openMobile, isMobile } = useSidebar();
+  return (
+    <SidebarTrigger
+      aria-label="Toggle sidebar"
+      aria-expanded={isMobile ? openMobile : open}
+      className="shrink-0 text-muted-foreground hover:text-foreground"
+    />
+  );
 }
