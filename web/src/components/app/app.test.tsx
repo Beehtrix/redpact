@@ -1,9 +1,11 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { composeStories } from "@storybook/react-vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import * as stories from "./app.stories";
+import * as stories from "./pages/worktree.stories";
 
-const { Default: Dashboard, NoProjects, Offline } = composeStories(stories);
+import * as onboarding from "./pages/onboarding.stories";
+const { NoProjects, Offline } = composeStories(onboarding);
+const { Report: Dashboard } = composeStories(stories);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
@@ -351,7 +353,7 @@ it("distinguishes files sharing a basename before opening their diff", async () 
           const { rows } = await import("./review-examples");
           return { rows: [{ ...rows[0], files: paths.map((name) => ({ path: name, insertions: 1, deletions: 0 })) }] };
         }
-        return stories.Default.args!.read!(path, signal);
+        return stories.Report.args!.read!(path, signal);
       }}
     />,
   );

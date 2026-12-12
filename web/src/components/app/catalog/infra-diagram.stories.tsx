@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Diagram } from "./infra";
+import { diagramUrl } from "./diagram-example";
 const meta = {
   title: "Redpact/Infrastructure/Diagram",
   component: Diagram,
   tags: ["autodocs"],
-  args: { root: "api", dependencies: ["postgres", "redis"] },
+  args: { url: diagramUrl },
 } satisfies Meta<typeof Diagram>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
-export const Empty: Story = { args: { root: undefined, dependencies: [] } };
+export const Empty: Story = { args: { url: undefined } };

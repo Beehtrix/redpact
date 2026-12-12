@@ -1,3 +1,5 @@
+import { composeStories } from "@storybook/react-vite";
+import * as diagramStories from "./catalog/infra-diagram.stories";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { SetupEditor } from "./setup-editor";
@@ -71,4 +73,12 @@ it("invalidates a checked proposal when the settings change and prevents applyin
   await screen.findByRole("alert");
   expect(screen.queryByRole("button", { name: "Apply settings" })).toBeNull();
   expect(write).toHaveBeenCalledTimes(2);
+});
+
+it("previews the HTML diagram in the same sandbox as a saved diagram", () => {
+  const { Default } = composeStories(diagramStories);
+  render(<Default />);
+  const frame = screen.getByTitle("Architecture diagram");
+  expect(frame.getAttribute("sandbox")).toBe("");
+  expect(frame.getAttribute("src")).toMatch(/^data:text\/html/);
 });

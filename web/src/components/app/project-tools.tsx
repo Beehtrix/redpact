@@ -139,10 +139,8 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
           <div role="alert" className="flex items-center gap-3 p-4">
             Couldn’t load diagram. {refresh}
           </div>
-        ) : diagram.data?.url ? (
-          <iframe sandbox="" title="Architecture diagram" src={diagram.data.url} className="h-[calc(100dvh-8rem)] w-full border-0" />
         ) : (
-          <Diagram dependencies={[]} />
+          <Diagram url={diagram.data?.url} />
         )}
       </TabsContent>
     </Tabs>

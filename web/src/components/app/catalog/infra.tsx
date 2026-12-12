@@ -1,6 +1,5 @@
-import { useState } from "react";
 import type { StackService } from "@/api/generated/checkout";
-import { Database, Network, Server } from "lucide-react";
+import { Database, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
@@ -69,42 +68,19 @@ export function Services({ services, offline = false, onRetry }: { services: Ser
   );
 }
 
-export function Diagram({ root, dependencies }: { root?: string; dependencies: string[] }) {
-  const [expanded, setExpanded] = useState(true);
+export function Diagram({ url }: { url?: string }) {
+  if (url) {
+    return <iframe sandbox="" title="Architecture diagram" src={url} className="h-[calc(100dvh-8rem)] w-full border-0" />;
+  }
   return (
     <section className="mx-auto max-w-2xl p-5 text-sm">
       <h2 className="mb-5 text-lg font-semibold tracking-tight">Architecture</h2>
-      {!root ? (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No diagram yet</EmptyTitle>
-            <EmptyDescription>This project has no saved architecture diagram.</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      ) : (
-        <div className="flex min-h-72 flex-col items-center justify-center overflow-auto rounded-xl border bg-muted/30 p-5">
-          <Network className="mb-3 size-5 text-muted-foreground" />
-          <Button aria-expanded={expanded} variant="outline" onClick={() => setExpanded(!expanded)}>
-            {root}
-          </Button>
-          {expanded && dependencies.length > 0 && (
-            <>
-              <div className="h-7 border-l" />
-              <ul className="flex">
-                {dependencies.map((item) => (
-                  <li
-                    className="relative flex flex-col items-center px-3 before:absolute before:inset-x-0 before:top-0 before:border-t first:before:left-1/2 last:before:right-1/2"
-                    key={item}
-                  >
-                    <div className="h-7 border-l" />
-                    <span className="rounded-md border bg-card px-3 py-2 font-mono text-xs">{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </>
-          )}
-        </div>
-      )}
+      <Empty>
+        <EmptyHeader>
+          <EmptyTitle>No diagram yet</EmptyTitle>
+          <EmptyDescription>This project has no saved architecture diagram.</EmptyDescription>
+        </EmptyHeader>
+      </Empty>
     </section>
   );
 }
