@@ -2,7 +2,6 @@ import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import type { Graph } from "@/api/generated/git";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
@@ -104,7 +103,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
           }}
         />
 
-        <main className="min-w-0 flex-1 overflow-auto bg-background">
+        <main className="min-w-0 flex-1 overflow-auto bg-card">
           {tree ? (
             <Worktree
               key={tree.checkoutId}
@@ -147,17 +146,13 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
                   <RefreshCw />
                 </Button>
               </header>
-              <div className="flex-1 overflow-auto p-4 sm:p-7">
-                <Card className="mx-auto max-w-6xl">
-                  <CardContent className="min-h-52">
-                    {inbox.data?.warnings?.length ? (
-                      <p role="status" className="mb-4 text-muted-foreground">
-                        Some worktrees couldn’t be loaded.
-                      </p>
-                    ) : null}
-                    {content()}
-                  </CardContent>
-                </Card>
+              <div className="flex-1 overflow-auto px-4 py-5 text-sm sm:px-7">
+                {inbox.data?.warnings?.length ? (
+                  <p role="status" className="mb-4 text-muted-foreground">
+                    Some worktrees couldn’t be loaded.
+                  </p>
+                ) : null}
+                {content()}
               </div>
             </div>
           )}

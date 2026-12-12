@@ -126,3 +126,15 @@ it("keeps one sidebar toggle in the active header on desktop", async () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
   }
 });
+
+it("embeds review tabs and their panel directly in the workspace", async () => {
+  render(<Dashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  const list = screen.getByRole("tablist");
+  expect(list.getAttribute("data-variant")).toBe("default");
+  expect(list.closest('[data-slot="card"]')).toBeNull();
+  const content = list.closest('[data-slot="tabs"]');
+  expect(content?.contains(screen.getByRole("tabpanel"))).toBe(true);
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Diff/ }));
+  expect(content?.contains(await screen.findByText("web/src/run-list.tsx"))).toBe(true);
+});

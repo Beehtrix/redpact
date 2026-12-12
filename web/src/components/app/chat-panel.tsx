@@ -51,7 +51,7 @@ export function ChatPanel({
   return (
     <aside
       aria-label="Ask Agent"
-      className="absolute inset-x-0 top-14 bottom-0 z-10 flex min-h-0 flex-col border-l bg-card md:static md:w-[32%] md:min-w-64 lg:min-w-80 lg:max-w-md"
+      className="absolute inset-0 z-10 flex min-h-0 flex-col border-l bg-card md:static md:w-[32%] md:min-w-64 lg:min-w-80 lg:max-w-md"
     >
       <div className="flex h-14 shrink-0 items-center justify-between border-b px-5">
         <h2 className="font-semibold">Ask Agent</h2>

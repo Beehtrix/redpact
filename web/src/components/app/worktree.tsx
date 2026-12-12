@@ -201,93 +201,85 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
         </p>
       )}
       <div className="relative flex min-h-0 flex-1">
-        <Tabs value={tab} onValueChange={setTab} className="min-w-0 flex-1 gap-0">
-          <div className="shrink-0 overflow-x-auto overflow-y-hidden border-b px-1 lg:px-6">
-            <TabsList variant="line" className="gap-1 group-data-horizontal/tabs:h-14 lg:gap-5">
-              {["Report", "Diff", "Tests", "Agents"].map((name) => (
-                <TabsTrigger
-                  value={name}
-                  key={name}
-                  className="flex-none px-1.5 lg:px-2 after:bottom-[-4px] after:bg-primary data-active:font-semibold"
-                >
-                  {name}
-                  {counts[name] !== undefined && (
-                    <span className="rounded-full bg-muted px-1.5 text-xs text-muted-foreground">{counts[name]}</span>
-                  )}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </div>
-          <div className="min-h-0 flex-1 overflow-auto bg-background p-3 lg:p-6">
-            <div className="mx-auto max-w-5xl rounded-2xl border bg-card p-4 lg:p-7">
-              <TabsContent value="Report">
-                {view?.summary ? (
-                  <Report view={view} />
-                ) : report.failed ? (
-                  "Couldn’t load the report."
-                ) : report.loading ? (
-                  "Loading report…"
-                ) : (
-                  "No report yet"
-                )}
-              </TabsContent>
-              <TabsContent value="Diff">
-                {changes.failed
-                  ? "Couldn’t load changes."
-                  : changes.loading
-                    ? "Loading changes…"
-                    : !changes.data?.files?.length
-                      ? "No changes"
-                      : changes.data.files.map((file) => (
-                          <details className="border-b py-3" key={file.path}>
-                            <summary className="cursor-pointer font-mono wrap-anywhere">{file.path}</summary>
-                            <div className="mt-3 grid grid-cols-2 gap-3">
-                              {[file.old, file.new].map((lines, i) => (
-                                <pre key={i} className="overflow-auto rounded-lg bg-muted p-3 text-xs">
-                                  {i ? "After" : "Before"}
-                                  {"\n"}
-                                  {lines?.join("\n") ?? "Unavailable"}
-                                </pre>
-                              ))}
-                            </div>
-                          </details>
-                        ))}
-                {changes.data?.truncated && <p>Showing part of the changes.</p>}
-              </TabsContent>
-              <TabsContent value="Tests">
-                {history && (
-                  <section className="mb-5 flex flex-col items-start gap-2">
-                    <h2 className="font-semibold">Recent runs</h2>
-                    {ids.length
-                      ? ids.map((id) => (
-                          <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
-                            {id}
-                          </Button>
-                        ))
-                      : "No runs yet"}
-                  </section>
-                )}
-                {run.failed ? (
-                  "Couldn’t load results."
-                ) : run.data ? (
-                  <TestResults tests={run.data.tests ?? []} base={base} />
-                ) : commands.failed || commands.data?.error ? (
-                  "Couldn’t load tests."
-                ) : tests.length ? (
-                  tests.map((test) => (
-                    <div className="flex flex-wrap justify-between gap-2 border-b py-4" key={test.name}>
-                      <strong>{test.name}</strong>
-                      <code>{test.command}</code>
-                    </div>
-                  ))
-                ) : (
-                  "No tests configured"
-                )}
-              </TabsContent>
-              <TabsContent value="Agents">{agents.failed ? "Couldn’t load agents." : <AgentRuns agents={agents.data ?? []} />}</TabsContent>
+        <div className="min-w-0 flex-1 overflow-auto px-4 py-5 sm:px-7">
+          <Tabs value={tab} onValueChange={setTab} className="gap-6">
+            <div className="flex overflow-x-auto overflow-y-hidden">
+              <TabsList aria-label="Review">
+                {["Report", "Diff", "Tests", "Agents"].map((name) => (
+                  <TabsTrigger value={name} key={name}>
+                    {name}
+                    {counts[name] !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{counts[name]}</span>}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
             </div>
-          </div>
-        </Tabs>
+            <TabsContent value="Report">
+              {view?.summary ? (
+                <Report view={view} />
+              ) : report.failed ? (
+                "Couldn’t load the report."
+              ) : report.loading ? (
+                "Loading report…"
+              ) : (
+                "No report yet"
+              )}
+            </TabsContent>
+            <TabsContent value="Diff">
+              {changes.failed
+                ? "Couldn’t load changes."
+                : changes.loading
+                  ? "Loading changes…"
+                  : !changes.data?.files?.length
+                    ? "No changes"
+                    : changes.data.files.map((file) => (
+                        <details className="border-b py-3" key={file.path}>
+                          <summary className="cursor-pointer font-mono wrap-anywhere">{file.path}</summary>
+                          <div className="mt-3 grid grid-cols-2 gap-3">
+                            {[file.old, file.new].map((lines, i) => (
+                              <pre key={i} className="overflow-auto rounded-lg bg-muted p-3 text-xs">
+                                {i ? "After" : "Before"}
+                                {"\n"}
+                                {lines?.join("\n") ?? "Unavailable"}
+                              </pre>
+                            ))}
+                          </div>
+                        </details>
+                      ))}
+              {changes.data?.truncated && <p>Showing part of the changes.</p>}
+            </TabsContent>
+            <TabsContent value="Tests">
+              {history && (
+                <section className="mb-5 flex flex-col items-start gap-2">
+                  <h2 className="font-semibold">Recent runs</h2>
+                  {ids.length
+                    ? ids.map((id) => (
+                        <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
+                          {id}
+                        </Button>
+                      ))
+                    : "No runs yet"}
+                </section>
+              )}
+              {run.failed ? (
+                "Couldn’t load results."
+              ) : run.data ? (
+                <TestResults tests={run.data.tests ?? []} base={base} />
+              ) : commands.failed || commands.data?.error ? (
+                "Couldn’t load tests."
+              ) : tests.length ? (
+                tests.map((test) => (
+                  <div className="flex flex-wrap justify-between gap-2 border-b py-4" key={test.name}>
+                    <strong>{test.name}</strong>
+                    <code>{test.command}</code>
+                  </div>
+                ))
+              ) : (
+                "No tests configured"
+              )}
+            </TabsContent>
+            <TabsContent value="Agents">{agents.failed ? "Couldn’t load agents." : <AgentRuns agents={agents.data ?? []} />}</TabsContent>
+          </Tabs>
+        </div>
         <div className={chat ? "contents" : "hidden"}>
           <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />
         </div>
