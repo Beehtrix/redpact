@@ -2,15 +2,26 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GitGraph } from "../git-graph";
 import { graph, read } from "./git-data";
 
-const meta = { title: "Redpact/Git Graph/Graph", component: GitGraph, tags: ["autodocs"], args: { graph, read } } satisfies Meta<
-  typeof GitGraph
->;
+const meta = {
+  title: "Redpact/Git Graph/Graph",
+  component: GitGraph,
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story) => (
+      <div className="h-dvh">
+        <Story />
+      </div>
+    ),
+  ],
+  tags: ["autodocs"],
+  args: { graph, read },
+} satisfies Meta<typeof GitGraph>;
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Branches: Story = {};
 export const Selected: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Restore the selected run/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Isolate the worktree cache/ }));
   },
 };
 export const Truncated: Story = { args: { graph: { ...graph, truncated: true } } };

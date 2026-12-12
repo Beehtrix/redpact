@@ -116,7 +116,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
                 }}
                 onRefresh={() => setRevision((n) => n + 1)}
               />
-              <div className={page === "Inbox" ? "flex-1 overflow-auto text-sm" : "flex-1 overflow-auto px-4 py-5 text-sm sm:px-6"}>
+              <div className="min-h-0 flex-1 overflow-auto text-sm">
                 {inbox.data?.warnings?.length ? (
                   <p role="status" className="mb-4 text-muted-foreground">
                     Some worktrees couldn’t be loaded.

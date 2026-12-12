@@ -1,103 +1,190 @@
-import { useState } from "react";
-import { FileCode2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Cloud, GitBranch, FileCode2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { FileDiff } from "./file-diff";
 import { readApi, useResource, type Read } from "./resource";
 import type { Graph, Commit, Tree, File, Changes } from "@/api/generated/git";
-import { Badge } from "@/components/ui/badge";
 
 // Git returns children before parents. Reserve a lane until its commit appears.
+const colors = ["var(--chart-3)", "var(--success)", "var(--destructive)", "var(--primary)"];
 function layout(commits: Graph["commits"]) {
   let lanes: string[] = [];
+  const ink = new Map<string, string>();
+  let nextColor = 0;
+  function color(sha: string) {
+    if (!ink.has(sha)) {
+      ink.set(sha, colors[nextColor++ % colors.length]);
+    }
+    return ink.get(sha);
+  }
   return commits.map((commit) => {
     if (!lanes.includes(commit.sha)) {
       lanes.push(commit.sha);
     }
     const lane = lanes.indexOf(commit.sha);
+    const stroke = color(commit.sha);
     const next = lanes.filter((sha) => sha !== commit.sha);
     const parents = commit.parents ?? [];
+    if (parents[0] && !ink.has(parents[0]) && stroke) {
+      ink.set(parents[0], stroke);
+    }
     next.splice(lane, 0, ...parents.filter((sha) => !next.includes(sha)));
     const edges = lanes.flatMap((sha, from) =>
-      (sha === commit.sha ? parents : [sha]).map((target) => ({ from, to: next.indexOf(target) })),
+      (sha === commit.sha ? parents : [sha]).map((target, i) => ({ from, to: next.indexOf(target), stroke: color(i ? target : sha) })),
     );
     lanes = next;
-    return { commit, lane, edges };
+    return { commit, lane, edges, stroke };
   });
+}
+function x(lane: number) {
+  return 16 + lane * 14;
 }
 
 export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read }) {
   const [selection, select] = useState("");
-  const current = graph.commits?.find((c) => c.sha === selection);
-  const branches = graph.branches ?? [];
+  const [height, resize] = useState(55);
   const commits = graph.commits ?? [];
-  if (!commits.length) {
-    return <p>No commits yet</p>;
+  const current = commits.find((c) => c.sha === selection) ?? commits[0];
+  const rows = useMemo(() => layout(graph.commits ?? []), [graph.commits]);
+  if (!current) {
+    return <p className="p-4">No commits yet</p>;
   }
-  const rows = layout(commits);
-  const x = (lane: number) => 12 + lane * 18;
-  const width = x(Math.max(...rows.map((row) => row.lane))) + 12;
+  const width = Math.max(80, x(Math.max(...rows.map((row) => row.lane))) + 16);
+  const columns = { gridTemplateColumns: width + "px minmax(220px,1fr) 138px 142px 82px" };
+  const bound = (n: number) => resize(Math.max(20, Math.min(80, Math.round(n))));
   return (
-    <div className="min-w-0 text-sm">
-      <div className={current ? "max-h-[40dvh] overflow-auto" : "overflow-x-auto"}>
-        <ol aria-label="Git graph" className="relative min-w-full" style={{ minWidth: width + 200 }}>
-          {rows.map(({ commit, lane, edges }, index) => {
-            const refs = branches.filter((b) => !b.remote && b.sha === commit.sha);
-            return (
-              <li
-                key={commit.sha}
-                className="relative flex h-16 items-center gap-4 rounded-md hover:bg-accent/50 has-aria-pressed:bg-accent"
-              >
-                <button
-                  type="button"
-                  className="absolute inset-0 z-10 rounded-md focus-visible:outline-ring"
-                  aria-pressed={selection === commit.sha}
-                  aria-label={commit.message + " · " + commit.sha.slice(0, 7)}
-                  onClick={() => select(current === commit ? "" : commit.sha)}
-                />
-                <svg aria-hidden="true" width={width} height="64" className="shrink-0 overflow-visible">
-                  {index + 1 < rows.length &&
-                    edges.map(({ from, to }, i) => (
-                      <path
-                        key={i}
-                        d={"M" + x(from) + " 32 C" + x(from) + " 72 " + x(to) + " 56 " + x(to) + " 96"}
-                        stroke={from === 0 ? "var(--primary)" : "var(--chart-2)"}
+    <div className="flex h-full min-h-80 min-w-0 flex-col bg-background text-[13px]">
+      <div style={{ height: height + "%" }} className="shrink-0 overflow-auto">
+        <div style={{ minWidth: width + 582 }}>
+          <div
+            className="sticky top-0 z-10 grid h-7 items-center border-b bg-muted text-xs font-medium text-muted-foreground [&>span]:border-r [&>span]:px-2"
+            style={columns}
+          >
+            {["Graph", "Description", "Author", "Date", "SHA"].map((title) => (
+              <span key={title}>{title}</span>
+            ))}
+          </div>
+          <ol aria-label="Git graph">
+            {rows.map(({ commit, lane, edges, stroke }, index) => {
+              const refs = graph.branches?.filter((b) => b.sha === commit.sha) ?? [];
+              const selected = current.sha === commit.sha;
+              return (
+                <li key={commit.sha}>
+                  <button
+                    type="button"
+                    style={columns}
+                    aria-label={commit.message + " · " + commit.sha.slice(0, 7)}
+                    aria-pressed={selected}
+                    tabIndex={selected ? 0 : -1}
+                    onClick={() => select(commit.sha)}
+                    onKeyDown={(event) => {
+                      const target =
+                        event.key === "ArrowDown"
+                          ? index + 1
+                          : event.key === "ArrowUp"
+                            ? index - 1
+                            : event.key === "Home"
+                              ? 0
+                              : event.key === "End"
+                                ? rows.length - 1
+                                : null;
+                      if (target === null) {
+                        return;
+                      }
+                      event.preventDefault();
+                      if (rows[target]) {
+                        select(rows[target].commit.sha);
+                        event.currentTarget.closest("ol")?.querySelectorAll("button")[target]?.focus();
+                      }
+                    }}
+                    className="grid h-7 w-full scroll-mt-7 items-center text-left hover:bg-muted/70 focus-visible:outline-1 focus-visible:-outline-offset-1 aria-pressed:bg-primary/15"
+                  >
+                    <svg aria-hidden="true" width={width} height="28" className="pointer-events-none overflow-visible">
+                      {index + 1 < rows.length &&
+                        edges.map(({ from, to, stroke: line }, i) => (
+                          <path
+                            key={i}
+                            d={`M${x(from)} 14 C${x(from)} 32 ${x(to)} 24 ${x(to)} 42`}
+                            stroke={line}
+                            strokeWidth={1.8}
+                            fill="none"
+                          />
+                        ))}
+                      <circle
+                        cx={x(lane)}
+                        cy={14}
+                        r={4}
+                        stroke={stroke}
                         strokeWidth={2}
-                        fill="none"
+                        fill={commit.parents?.length > 1 ? "var(--background)" : stroke}
                       />
-                    ))}
-                  <circle cx={x(lane)} cy={32} r={5} fill="var(--card)" stroke="var(--primary)" strokeWidth={2.5} />
-                </svg>
-                <div className="flex h-full min-w-0 flex-1 items-center gap-4 border-b">
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2">
-                      {refs.length > 0 && (
-                        <Badge variant="secondary" title={refs.map((b) => b.name).join(", ")} className="max-w-full sm:max-w-[45%]">
-                          <span className="truncate">
-                            {refs[0].name}
-                            {refs.length > 1 ? " +" + (refs.length - 1) : ""}
-                          </span>
-                        </Badge>
+                    </svg>
+                    <span className="flex min-w-0 items-center gap-1.5 px-2">
+                      {refs.slice(0, 2).map((ref) => (
+                        <span
+                          key={String(ref.remote) + ref.name}
+                          className="flex max-w-[35%] items-center gap-1 rounded border bg-background px-1 text-[11px] font-medium"
+                          style={{ color: stroke, borderColor: stroke }}
+                          title={ref.name}
+                        >
+                          {ref.remote ? <Cloud className="size-3 shrink-0" /> : <GitBranch className="size-3 shrink-0" />}
+                          <span className="truncate">{ref.name}</span>
+                        </span>
+                      ))}
+                      {refs.length > 2 && (
+                        <span
+                          title={refs
+                            .slice(2)
+                            .map((b) => b.name)
+                            .join(", ")}
+                        >
+                          +{refs.length - 2}
+                        </span>
                       )}
-                      <span className="max-w-full truncate font-medium" title={commit.message}>
-                        {commit.message}
+                      <span className="truncate" title={commit.message}>
+                        {commit.message.split("\n")[0]}
                       </span>
-                    </div>
-                    <p className="mt-1 hidden truncate text-xs sm:block text-muted-foreground">
-                      {commit.author} · <code>{commit.sha.slice(0, 7)}</code>
-                    </p>
-                  </div>
-                  <time className="hidden text-xs text-muted-foreground tabular-nums sm:block" dateTime={commit.at}>
-                    {commit.at.slice(0, 10)}
-                  </time>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-        {graph.truncated && <p className="pt-4 text-xs text-muted-foreground">Older commits aren’t shown.</p>}
+                    </span>
+                    <span className="truncate px-2 text-muted-foreground">{commit.author}</span>
+                    <time className="truncate px-2 text-xs text-muted-foreground tabular-nums" dateTime={commit.at}>
+                      {commit.at.slice(0, 16).replace("T", " ")}
+                    </time>
+                    <code className="px-2 text-xs text-muted-foreground">
+                      {commit.sha.startsWith("wip:") ? "WIP" : commit.sha.slice(0, 7)}
+                    </code>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          {graph.truncated && <p className="p-2 text-xs text-muted-foreground">Older commits aren’t shown.</p>}
+        </div>
       </div>
-      {current && <CommitDetail key={graph.repoId + current.sha} read={read} repoId={graph.repoId} commit={current} />}
+      <div
+        role="separator"
+        tabIndex={0}
+        aria-label="History height"
+        aria-orientation="horizontal"
+        aria-valuemin={20}
+        aria-valuemax={80}
+        aria-valuenow={height}
+        className="h-1.5 shrink-0 cursor-row-resize touch-none border-y bg-muted hover:bg-primary/40 focus-visible:bg-primary"
+        onPointerDown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+        onPointerMove={(e) => {
+          const box = e.currentTarget.parentElement?.getBoundingClientRect();
+          if (box && e.currentTarget.hasPointerCapture(e.pointerId)) {
+            bound(((e.clientY - box.top) * 100) / box.height);
+          }
+        }}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            bound(height + (e.key === "ArrowUp" ? -5 : 5));
+          }
+        }}
+      />
+      <CommitDetail read={read} repoId={graph.repoId} commit={current} />
     </div>
   );
 }
@@ -119,23 +206,23 @@ export function CommitDetail({
     ? "checkouts/" + encodeURIComponent(commit.sha.slice(4))
     : "repos/" + encodeURIComponent(repoId) + "/commits/" + encodeURIComponent(commit.sha);
   return (
-    <Tabs defaultValue={initial} className="mt-3 border-t pt-3">
-      <TabsList aria-label="Commit details">
-        {["Changes", "File tree", "Commit"].map((tab) => (
-          <TabsTrigger key={tab} value={tab}>
+    <Tabs defaultValue={initial} className="min-h-0 flex-1 gap-0 overflow-hidden">
+      <TabsList variant="line" className="w-full shrink-0 justify-start border-b px-3" aria-label="Commit details">
+        {["Commit", "Changes", "File tree"].map((tab) => (
+          <TabsTrigger className="flex-none px-3" key={tab} value={tab}>
             {tab}
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value="Changes">
+      <TabsContent value="Changes" className="overflow-auto px-3">
         <CommitChanges path={path} read={read} />
       </TabsContent>
-      <TabsContent value="File tree">
+      <TabsContent value="File tree" className="overflow-auto px-3">
         <FileViewer path={path} read={read} />
       </TabsContent>
-      <TabsContent value="Commit" className="space-y-4 px-1 py-3">
-        <h2 className="text-base font-semibold wrap-anywhere">{commit.message}</h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 wrap-anywhere [&_dt]:text-muted-foreground">
+      <TabsContent value="Commit" className="flex flex-col gap-3 overflow-auto p-4">
+        <h2 className="text-sm font-semibold wrap-anywhere">{commit.message}</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 wrap-anywhere [&_dt]:text-muted-foreground">
           <dt>Author</dt>
           <dd>{commit.author}</dd>
           <dt>Date</dt>
@@ -168,7 +255,7 @@ function CommitChanges({ read, path }: RepositoryView) {
     return <p>No changes</p>;
   }
   return (
-    <div className="space-y-2 py-2">
+    <div className="flex flex-col gap-2 py-2">
       {changes.data.files.map((file, i) => (
         <FileDiff file={file} key={file.path} initial={i === 0} />
       ))}

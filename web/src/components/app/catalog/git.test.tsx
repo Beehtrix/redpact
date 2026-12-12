@@ -29,3 +29,16 @@ it("registers the graph and both detail views", async () => {
     "Redpact/Git Graph/Graph",
   ]);
 });
+
+it("shows a compact history with persistent detail tabs and keyboard navigation", async () => {
+  const { graph, read } = await import("./git-data");
+  render(<GitGraph graph={graph} read={read} />);
+  expect(screen.getByText("Description")).toBeDefined();
+  expect(screen.getByRole("separator", { name: "History height" })).toBeDefined();
+  const first = screen.getByRole("button", { name: /Restore the selected run/ });
+  expect(first.getAttribute("aria-pressed")).toBe("true");
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Changes" }));
+  fireEvent.keyDown(first, { key: "ArrowDown" });
+  expect(screen.getByRole("button", { name: /Isolate the worktree cache/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("tab", { name: "Changes", selected: true })).toBeDefined();
+});

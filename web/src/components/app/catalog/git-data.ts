@@ -5,7 +5,16 @@ const commits = [
   ["9dbea37", "839d451", "Restore the selected run after refresh", "Alex Kim"],
   ["1b54f37", "839d451", "Isolate the worktree cache", "Sam Lee"],
   ["839d451", "150a58b", "Group recent runs by branch", "Alex Kim"],
-  ["150a58b", "", "Add a test history view", "Jamie Park"],
+  ["150a58b", "b2e91a7", "Merge branch 'feat/test-history'", "Jamie Park"],
+  ["ec7b813", "765ab1e", "Add a test history view", "Jamie Park"],
+  ["b2e91a7", "a837ca9", "Show progress while preparing a workspace", "Sam Lee"],
+  ["765ab1e", "a837ca9", "Order test runs by start time", "Jamie Park"],
+  ["a837ca9", "413fe21", "Merge branch 'fix/checkout-paths'", "Alex Kim"],
+  ["413fe21", "63ae8ce", "Keep service logs with each run", "Alex Kim"],
+  ["a1c8fd5", "63ae8ce", "Handle paths containing spaces", "Sam Lee"],
+  ["63ae8ce", "77ec44b", "Record checkout metadata", "Jamie Park"],
+  ["77ec44b", "76c8d0b", "Use the configured base branch", "Alex Kim"],
+  ["76c8d0b", "", "Register local worktrees", "Alex Kim"],
 ];
 export const graph: Graph = {
   repo: "redpact",
@@ -14,16 +23,21 @@ export const graph: Graph = {
   truncated: false,
   commits: commits.map(([sha, parent, message, author], index) => ({
     sha,
-    parents: parent ? [parent] : [],
+    parents: parent ? [parent, ...(index === 3 ? ["ec7b813"] : index === 7 ? ["a1c8fd5"] : [])] : [],
     message,
     author,
-    at: "2026-12-" + (13 - index) + "T09:00:00Z",
+    at: new Date(Date.UTC(2026, 11, 12, 9, 48 - index * 97)).toISOString(),
     verdict: null,
   })),
-  branches: ["feat/run-history", "fix/cache", "main"].map((name, i) => ({ name, sha: commits[i][0], checkoutId: null, remote: false })),
+  branches: [
+    ...["feat/run-history", "fix/cache", "main"].map((name, i) => ({ name, sha: commits[i][0], checkoutId: null, remote: false })),
+    { name: "origin/main", sha: "150a58b", remote: true, checkoutId: null },
+    { name: "feat/test-history", sha: "ec7b813", remote: false, checkoutId: null },
+    { name: "fix/checkout-paths", sha: "a1c8fd5", remote: false, checkoutId: null },
+  ],
 };
 const files: FileChange[] = commits.map(([, parent, message], i) => ({
-  path: ["web/src/history.ts", "web/src/cache.ts", "web/src/runs.ts", "README.md"][i],
+  path: ["web/src/history.ts", "web/src/cache.ts", "web/src/runs.ts", "README.md"][i] ?? "src/checkout-" + i + ".ts",
   status: parent ? "modified" : "added",
   old: parent ? ["export const enabled = false"] : null,
   new: parent ? ["// " + message, "export const enabled = true"] : ["# Test history"],
