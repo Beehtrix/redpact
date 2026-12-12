@@ -5,7 +5,8 @@ export const pages = { Inbox, "Git Graph": GitGraph };
 export type Page = keyof typeof pages;
 export const pageNames = Object.keys(pages) as Page[];
 export type Workspace = Pick<Project, "id" | "name"> & { repos: Pick<Project["repos"][number], "id" | "known" | "name">[] };
-export type Tree = Pick<Row, "checkoutId" | "branch" | "repoId" | "repo" | "group" | "verdict" | "path" | "base" | "report" | "run">;
+export type Tree = Pick<Row, "checkoutId" | "branch" | "repoId" | "repo" | "group" | "verdict" | "path" | "base" | "report" | "run"> &
+  Partial<Pick<Row, "files" | "title" | "updatedAt">>;
 
 export interface Navigation {
   page: Page | "Work";

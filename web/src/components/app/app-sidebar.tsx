@@ -1,7 +1,7 @@
-import { ReviewIcon } from "./review-inbox";
-import logo from "@/assets/redpact.svg";
+import { Reviews } from "./reviews";
+
 import { useCallback, useEffect, useState } from "react";
-import { ChevronDown, Search, Settings } from "lucide-react";
+import { ChevronDown, Search, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import {
@@ -16,19 +16,8 @@ import { SidebarTrigger } from "@/components/ui/sidebar";
 
 import { Switch } from "@/components/ui/switch";
 import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarSeparator,
-  useSidebar,
-} from "@/components/ui/sidebar";
-import { label, pages, pageNames, type Navigation, type Workspace, type Tree } from "./navigation";
+import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
+import { label, pageNames, type Navigation, type Workspace, type Tree } from "./navigation";
 
 type Props = Navigation & {
   loading: boolean;
@@ -39,7 +28,7 @@ type Props = Navigation & {
   onDark: (value: boolean) => void;
 };
 
-export function AppSidebar({ page, tree, loading, projects, project, onProject, trees, navigate, dark, onDark }: Props) {
+export function AppSidebar({ tree, loading, projects, project, onProject, trees, navigate, dark, onDark }: Props) {
   const [panel, setPanel] = useState<"Search" | "Settings" | null>(null);
   const [query, setQuery] = useState("");
   const search = useCallback(() => {
@@ -61,10 +50,8 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
     navigate(next, selected);
     setOpenMobile(false);
   }
-  const pending = trees.filter((t) => t.group === "needs_you").length;
-  const multiple = new Set(trees.map((t) => t.repoId)).size > 1;
   const options = [
-    ...pageNames.map((name) => ({ id: "page-" + name, text: name, detail: "Page", go: () => select(name) })),
+    ...pageNames.map((name) => ({ id: "page-" + name, text: name === "Inbox" ? "Reviews" : name, detail: "Page", go: () => select(name) })),
     ...trees.map((t) => ({ id: t.checkoutId, text: label(t), detail: t.repo, go: () => select("Work", t) })),
   ].filter((o) => (o.text + " " + o.detail).toLowerCase().includes(query.trim().toLowerCase()));
   function choose(go: () => void) {
@@ -73,120 +60,52 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
   }
   return (
     <>
-      <Sidebar>
-        <div className="flex flex-col gap-3 px-3 pt-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                disabled={!projects.length}
-                aria-label={"Switch project, " + (project?.name ?? "No project")}
-                className="h-9 w-full justify-start px-2 text-sm font-semibold tracking-tight"
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-6 shrink-0 bg-primary"
-                  style={{ mask: 'url("' + logo + '") center / contain no-repeat' }}
-                />
-                <span className="truncate">{project?.name ?? "Projects"}</span>
-                <ChevronDown className="ml-auto text-muted-foreground" aria-hidden="true" data-icon="inline-end" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent>
-              <DropdownMenuRadioGroup
-                value={project?.id}
-                onValueChange={(id) => {
-                  onProject(id);
-                  setOpenMobile(false);
-                }}
-              >
-                {projects.map((p) => (
-                  <DropdownMenuRadioItem value={p.id} key={p.id}>
-                    <span className="truncate">{p.name}</span>
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <Button
-            variant="ghost"
-            aria-label="Search"
-            aria-keyshortcuts="Meta+K Control+K"
-            className="h-8 justify-start gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground"
-            onClick={search}
-          >
-            <Search /> Search <kbd className="ml-auto rounded border px-1 font-sans text-[11px]">⌘ K</kbd>
-          </Button>
-        </div>
-        <SidebarContent className="gap-3 px-3 py-1">
-          <nav aria-label="Main">
-            <SidebarGroup className="p-0">
-              <SidebarGroupContent>
-                <SidebarMenu className="gap-1">
-                  {pageNames.map((name) => {
-                    const Icon = pages[name];
-                    return (
-                      <SidebarMenuItem key={name}>
-                        <SidebarMenuButton
-                          className="h-8 gap-2.5 rounded-md px-2 text-[13px]"
-                          isActive={page === name}
-                          aria-current={page === name ? "page" : undefined}
-                          onClick={() => select(name)}
-                        >
-                          <Icon aria-hidden="true" strokeWidth={1.8} />
-                          <span>{name}</span>
-                          {name === "Inbox" && pending > 0 && (
-                            <span className="ml-auto rounded-sm bg-accent px-1.5 text-xs font-medium text-accent-foreground">
-                              {pending}
-                            </span>
-                          )}
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </nav>
-          <SidebarSeparator className="data-horizontal:w-auto" />
-          <nav aria-label="Worktrees">
-            <SidebarGroup className="p-0">
-              <SidebarGroupLabel className="mb-1 px-2 text-xs font-medium text-muted-foreground">Worktrees</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {trees.map((item) => (
-                    <SidebarMenuItem key={item.checkoutId}>
-                      <SidebarMenuButton
-                        className="h-8 gap-2.5 px-2 text-[13px]"
-                        title={label(item)}
-                        isActive={tree?.checkoutId === item.checkoutId}
-                        aria-current={tree?.checkoutId === item.checkoutId ? "true" : undefined}
-                        onClick={() => select("Work", item)}
-                      >
-                        <ReviewIcon tree={item} />
-                        <span>
-                          {multiple && item.repo + " / "}
-                          {label(item)}
-                        </span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
+      <Sidebar className="**:data-[slot=sidebar-inner]:bg-foreground/[0.04]">
+        <div className="flex h-11 shrink-0 items-center gap-1 px-3">
+          <h2 aria-label="Reviews" className="mr-auto">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  disabled={!projects.length}
+                  aria-label={"Switch project, " + (project?.name ?? "No project")}
+                  className="px-2 text-sm font-medium"
+                >
+                  Reviews
+                  <ChevronDown className="ml-auto text-muted-foreground" aria-hidden="true" data-icon="inline-end" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent>
+                <DropdownMenuRadioGroup
+                  value={project?.id}
+                  onValueChange={(id) => {
+                    onProject(id);
+                    setOpenMobile(false);
+                  }}
+                >
+                  {projects.map((p) => (
+                    <DropdownMenuRadioItem value={p.id} key={p.id}>
+                      <span className="truncate">{p.name}</span>
+                    </DropdownMenuRadioItem>
                   ))}
-                </SidebarMenu>
-                {!trees.length && (
-                  <p className="px-4 py-2 text-sm text-muted-foreground">{loading ? "Loading worktrees…" : "No worktrees"}</p>
-                )}
-              </SidebarGroupContent>
-            </SidebarGroup>
-          </nav>
-        </SidebarContent>
-
-        <div className="flex items-center gap-1 border-t p-3">
-          <Button className="flex-1 justify-start gap-2 px-2 text-[13px]" variant="ghost" onClick={() => setPanel("Settings")}>
-            <Settings />
-            Settings
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </h2>
+          <Button size="icon-sm" aria-label="Settings" variant="ghost" onClick={() => setPanel("Settings")}>
+            <SlidersHorizontal />
+          </Button>
+          <Button size="icon-sm" aria-label="Search" title="Search (⌘K)" variant="outline" className="rounded-full" onClick={search}>
+            <Search />
           </Button>
         </div>
+        <SidebarContent className="px-3 pt-2">
+          {loading && !trees.length ? (
+            <p>Loading worktrees…</p>
+          ) : (
+            <Reviews key={project?.id} trees={trees} selected={tree} select={(t) => select("Work", t)} />
+          )}
+        </SidebarContent>
       </Sidebar>
       <Dialog
         open={!!panel}

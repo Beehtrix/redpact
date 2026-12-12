@@ -3,7 +3,7 @@ import { composeStories } from "@storybook/react-vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as stories from "./app.stories";
 
-const { Dashboard, NoProjects, Offline } = composeStories(stories);
+const { WorkspaceReview: Dashboard, NoProjects, Offline } = composeStories(stories);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
@@ -17,16 +17,18 @@ it("keeps the conversation across tabs and isolates worktrees", async () => {
   render(<Dashboard />);
   fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
   expect(screen.getByRole("button", { name: "Merge" })).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Chat" }));
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   const input = screen.getByPlaceholderText("Ask a question…");
   fireEvent.change(input, { target: { value: "What changed?" } });
-  fireEvent.mouseDown(screen.getByRole("tab", { name: /Tests/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /View tests/ }));
   expect(await screen.findByText("go test ./...")).toBeDefined();
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(screen.getByDisplayValue("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   expect(await screen.findByText("What changed?")).toBeDefined();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Agents" }));
+  fireEvent.click(screen.getByRole("button", { name: "Agents" }));
   expect(await screen.findByText("Codex · Review")).toBeDefined();
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(screen.getByText("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
   expect(screen.queryByText("What changed?")).toBeNull();
@@ -74,9 +76,9 @@ it("closes the mobile drawer on selection", async () => {
   render(<Dashboard />);
   fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
   const drawer = await screen.findByRole("dialog");
-  fireEvent.click(within(drawer).getByRole("button", { name: "Git Graph" }));
+  fireEvent.click(await within(drawer).findByRole("button", { name: "fix/cache" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(await screen.findByText("Keep the selected run after refresh")).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "fix/cache" })).toBeDefined();
 });
 
 it("requests the reviewed version and target only on an explicit merge", async () => {
@@ -106,14 +108,21 @@ it("enables merge again after a fresh full run finishes ready", async () => {
   fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitem", { name: "Run all tests" }));
   await screen.findByText("Passed");
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(false);
 });
 
 it("keeps one sidebar toggle in the active header on desktop", async () => {
   render(<Dashboard />);
   await screen.findByRole("button", { name: "feat/run-history" });
-  for (const name of ["Git Graph", /Inbox/, "feat/run-history"]) {
-    fireEvent.click(screen.getByRole("button", { name }));
+  for (const name of ["Git Graph", "feat/run-history"]) {
+    if (name === "Git Graph") {
+      fireEvent.keyDown(window, { key: "k", metaKey: true });
+      fireEvent.change(screen.getByRole("textbox"), { target: { value: "Git Graph" } });
+      fireEvent.keyDown(screen.getByRole("textbox"), { key: "Enter" });
+    } else {
+      fireEvent.click(screen.getByRole("button", { name }));
+    }
     const header = screen.getByRole("main").querySelector("header");
     expect(header).not.toBeNull();
     const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
@@ -144,13 +153,14 @@ it("organizes review facts and configured tests for quick scanning", async () =>
   fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
   expect(await screen.findByText("Base branch")).toBeDefined();
   expect(screen.getByText("8 files")).toBeDefined();
-  fireEvent.mouseDown(screen.getByRole("tab", { name: /Tests/ }));
+  fireEvent.click(await screen.findByRole("button", { name: /View tests/ }));
   expect(await screen.findByRole("columnheader", { name: "Command" })).toBeDefined();
 });
 
 it("opens a filtered review and goes from the report to an inline diff", async () => {
   render(<Dashboard />);
   const queue = within(await screen.findByRole("region", { name: "Review inbox" }));
+  fireEvent.click(queue.getByRole("button", { name: "Filter reviews" }));
   fireEvent.change(queue.getByRole("searchbox"), { target: { value: "history" } });
   expect(queue.queryByText("fix/cache")).toBeNull();
   fireEvent.click(queue.getByText("feat/run-history"));
@@ -162,11 +172,32 @@ it("opens a filtered review and goes from the report to an inline diff", async (
   expect(screen.getByText("const run = runs[0]").closest("del")).not.toBeNull();
 });
 
-it("filters open and completed reviews without mixing worktrees", async () => {
+it("filters pending and all reviews without mixing worktrees", async () => {
   render(<Dashboard />);
   const inbox = within(await screen.findByRole("region", { name: "Review inbox" }));
-  fireEvent.mouseDown(inbox.getByRole("tab", { name: "Completed" }));
-  expect(inbox.getByText("No matching reviews")).toBeDefined();
-  fireEvent.mouseDown(inbox.getByRole("tab", { name: "Open" }));
+  fireEvent.click(inbox.getByRole("button", { name: "To review" }));
+  expect(inbox.queryByText("fix/cache")).toBeNull();
+  fireEvent.click(inbox.getByRole("button", { name: "All" }));
   expect(inbox.getByText("fix/cache")).toBeDefined();
+});
+
+it("opens the first review beside the queue with a two-tab detail", async () => {
+  render(<Dashboard />);
+  expect(await screen.findByRole("heading", { name: "Reviews" })).toBeDefined();
+  const main = within(screen.getByRole("main"));
+  expect(await main.findByText("Activity")).toBeDefined();
+  expect(main.getByText("Files changed")).toBeDefined();
+  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Diff"]);
+});
+
+it("opens the chosen file first and keeps the chat draft across review tabs", async () => {
+  render(<Dashboard />);
+  fireEvent.click(await screen.findByRole("button", { name: "Agent" }));
+  fireEvent.change(screen.getByRole("textbox", { name: "Question" }), { target: { value: "Why?" } });
+  fireEvent.click(screen.getByRole("button", { name: /selection.test.ts/ }));
+  expect(
+    (await screen.findByText("web/src/selection.test.ts")).compareDocumentPosition(screen.getByText("web/src/run-list.tsx")) &
+      Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(screen.getByDisplayValue("Why?")).toBeDefined();
 });

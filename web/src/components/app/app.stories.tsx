@@ -17,10 +17,21 @@ const projects: Workspace[] = ["Redpact", "Web console"].map((name, index) => ({
   name,
   repos: [{ id: String(index), known: true, name }],
 }));
+const paths = [
+  "web/src/run-list.tsx",
+  "web/src/run-list.test.tsx",
+  "web/src/selection.ts",
+  "web/src/selection.test.ts",
+  "web/src/history.ts",
+  "web/src/history.test.ts",
+  "web/src/run.tsx",
+  "web/src/run.test.tsx",
+];
 const common = { base: "main", path: "/projects/redpact", report: null, run: null };
 const rows: Tree[] = [
   {
     ...common,
+    files: paths.map((path, i) => ({ path, insertions: [32, 42, 12, 20, 8, 14, 10, 8][i], deletions: [12, 2, 4, 0, 4, 0, 10, 0][i] })),
     report: { id: "history", state: "review", submittedAt: "2026-12-10" },
     checkoutId: "history",
     repoId: "0",
@@ -87,16 +98,7 @@ const data: Record<string, unknown> = {
   },
   "checkouts/history/changes": {
     files: Array.from({ length: 8 }, (_, i) => ({
-      path: [
-        "web/src/run-list.tsx",
-        "web/src/run-list.test.tsx",
-        "web/src/selection.ts",
-        "web/src/selection.test.ts",
-        "web/src/history.ts",
-        "web/src/history.test.ts",
-        "web/src/run.tsx",
-        "web/src/run.test.tsx",
-      ][i],
+      path: paths[i],
       status: "modified",
       old: i === 0 ? ["function selectRun(runs, selected) {", "const run = runs[0]", "return run", "}"] : ["selectRun(runs)"],
       new:
@@ -127,13 +129,12 @@ const data: Record<string, unknown> = {
   "agents?checkout=history": [{ id: "review", role: "ask", cli: "codex", state: "exited", exitCode: 0 }],
   "agents?checkout=setup": [{ id: "setup", role: "setup", cli: "claude", state: "running", exitCode: null }],
 };
-export const Dashboard: Story = {
+export const WorkspaceReview: Story = {
   args: {
     read: async (path) => (path.startsWith("agents/") ? data["agents/demo/output"] : (data[path] ?? [])),
     write: async (path) => (path.endsWith("/questions") ? { id: crypto.randomUUID(), state: "exited", session: "demo" } : { id: "demo" }),
   },
 };
-export const WorkspaceReview: Story = { args: { ...Dashboard.args, initialCheckout: "history" } };
 export const NoProjects: Story = { args: { read: async () => [] } };
 export const Offline: Story = {
   args: {

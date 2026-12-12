@@ -6,12 +6,12 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { ReviewInbox } from "./review-inbox";
+
 import { AppSidebar, MenuToggle } from "./app-sidebar";
 import { GitGraph } from "./git-graph";
 import { type Workspace, type Tree, type Navigation } from "./navigation";
 
-import { Worktree } from "./worktree";
+import { ReviewDetail } from "./review-detail";
 import { readApi, writeApi, useResource, type Read, type Write } from "./resource";
 const escapeId = encodeURIComponent;
 export function App({ read = readApi, write = writeApi, initialCheckout = "" }: { read?: Read; write?: Write; initialCheckout?: string }) {
@@ -30,7 +30,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   );
   const trees = inbox.data?.rows ?? [];
   const repos = project?.repos?.filter((r) => r.known) ?? [];
-  const tree = trees.find((t) => t.checkoutId === checkout);
+  const tree = page === "Git Graph" ? undefined : (trees.find((t) => t.checkoutId === checkout) ?? trees[0]);
   const repo = repos.find((r) => r.id === (tree?.repoId ?? repoId)) ?? repos[0];
   const repoPath = repo ? "repos/" + escapeId(repo.id) : "";
   const graph = useResource<Graph>(read, repoPath && page === "Git Graph" ? repoPath + "/graph" : "", revision);
@@ -66,8 +66,8 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
     if (loading) {
       return <Spinner />;
     }
-    if (page === "Inbox") {
-      return <ReviewInbox key={project.id} trees={trees} select={(item) => navigate("Work", item)} />;
+    if (page !== "Git Graph") {
+      return <p>No worktrees</p>;
     }
 
     if (!repo) {
@@ -92,11 +92,12 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
           }}
         />
 
-        <main className="min-w-0 flex-1 overflow-auto bg-card">
+        <main className="min-w-0 flex-1 overflow-auto bg-background md:rounded-l-xl md:border-l">
           {tree ? (
-            <Worktree
+            <ReviewDetail
               key={tree.checkoutId}
               tree={tree}
+              warning={!!inbox.data?.warnings?.length}
               read={read}
               write={write}
               onRemoved={() => {
@@ -108,7 +109,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
             <div className="flex h-full flex-col">
               <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-2 sm:px-5">
                 <MenuToggle />
-                <h1 className="mr-auto text-sm font-semibold">{page}</h1>
+                <h1 className="mr-auto text-sm font-semibold">{page === "Git Graph" ? page : "Reviews"}</h1>
                 {repo && repos.length > 1 && page === "Git Graph" && (
                   <Select
                     value={repo.id}
