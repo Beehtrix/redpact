@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Cloud, GitBranch, FileCode2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Cloud, GitBranch } from "lucide-react";
+import { CommitFiles } from "./commit-files";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { FileDiff } from "./file-diff";
 import { readApi, useResource, type Read } from "./resource";
@@ -214,11 +214,11 @@ export function CommitDetail({
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value="Changes" className="overflow-auto px-3">
-        <CommitChanges path={path} read={read} />
+      <TabsContent value="Changes" className="min-h-0 overflow-auto">
+        <CommitChanges key={path} path={path} read={read} />
       </TabsContent>
-      <TabsContent value="File tree" className="overflow-auto px-3">
-        <FileViewer path={path} read={read} />
+      <TabsContent value="File tree" className="min-h-0 overflow-auto">
+        <FileViewer key={path} path={path} read={read} />
       </TabsContent>
       <TabsContent value="Commit" className="flex flex-col gap-3 overflow-auto p-4">
         <h2 className="text-sm font-semibold wrap-anywhere">{commit.message}</h2>
@@ -244,6 +244,7 @@ export function CommitDetail({
 }
 
 function CommitChanges({ read, path }: RepositoryView) {
+  const [picked, pick] = useState("");
   const changes = useResource<Changes>(read, path + "/changes", 0);
   if (changes.loading) {
     return <p>Loading changes…</p>;
@@ -254,13 +255,12 @@ function CommitChanges({ read, path }: RepositoryView) {
   if (!changes.data.files?.length) {
     return <p>No changes</p>;
   }
+  const files = changes.data.files;
+  const file = files.find((item) => item.path === picked) ?? files[0];
   return (
-    <div className="flex flex-col gap-2 py-2">
-      {changes.data.files.map((file, i) => (
-        <FileDiff file={file} key={file.path} initial={i === 0} />
-      ))}
-      {changes.data.truncated && <p>Some changes aren’t shown.</p>}
-    </div>
+    <CommitFiles entries={files} selected={file.path} onSelect={pick} truncated={changes.data.truncated}>
+      <FileDiff file={file} initial />
+    </CommitFiles>
   );
 }
 
@@ -280,29 +280,12 @@ export function FileViewer({ read, path }: RepositoryView) {
     return <p>No files</p>;
   }
   return (
-    <div className="grid min-w-0 gap-3 py-2 text-sm sm:grid-cols-[minmax(12rem,25%)_1fr]">
-      <nav aria-label="Commit files" className="max-h-96 overflow-auto">
-        {files.map((name) => (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="w-full justify-start aria-pressed:bg-accent"
-            aria-pressed={file === name}
-            key={name}
-            onClick={() => pick(name)}
-            title={name}
-          >
-            <FileCode2 />
-            <span className="truncate">{name}</span>
-          </Button>
-        ))}
-        {tree.data.truncated && <p>Some files aren’t shown.</p>}
-      </nav>
+    <CommitFiles entries={files} selected={file} onSelect={pick} truncated={tree.data.truncated}>
       <section aria-label="File contents" className="min-w-0 rounded-lg border">
         <h3 className="truncate border-b bg-muted/40 px-3 py-2 text-xs font-medium" title={file}>
           {file}
         </h3>
-        <div className="max-h-96 overflow-auto p-3 text-xs">
+        <div className="overflow-auto p-3 text-xs">
           {content.loading ? (
             "Loading file…"
           ) : !content.data?.lines ? (
@@ -314,6 +297,6 @@ export function FileViewer({ read, path }: RepositoryView) {
           )}
         </div>
       </section>
-    </div>
+    </CommitFiles>
   );
 }

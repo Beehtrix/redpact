@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { GitGraph, FileViewer } from "../git-graph";
 
@@ -41,4 +41,23 @@ it("shows a compact history with persistent detail tabs and keyboard navigation"
   fireEvent.keyDown(first, { key: "ArrowDown" });
   expect(screen.getByRole("button", { name: /Isolate the worktree cache/ }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("tab", { name: "Changes", selected: true })).toBeDefined();
+});
+
+it("browses only changed files by folder and replaces the active diff", async () => {
+  const { CommitDetail } = await import("../git-graph");
+  const { graph } = await import("./git-data");
+  const read = async () => ({
+    files: [
+      { path: "src/api/index.ts", status: "modified", old: ["old"], new: ["new"] },
+      { path: "tests/index.ts", status: "added", old: null, new: ["test change"] },
+    ],
+  });
+  render(<CommitDetail commit={graph.commits[0]} repoId="demo" initial="Changes" read={read} />);
+  const folder = await screen.findByRole("button", { name: "src" });
+  expect(screen.getByRole("button", { name: "src/api/index.ts", pressed: true })).toBeDefined();
+  fireEvent.click(folder);
+  expect(within(screen.getByRole("navigation", { name: "Commit files" })).queryByRole("button", { name: "src/api/index.ts" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "tests/index.ts" }));
+  expect(screen.getByText("test change")).toBeDefined();
+  expect(screen.queryByText("old")).toBeNull();
 });

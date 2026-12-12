@@ -26,3 +26,10 @@ export const Selected: Story = {
 };
 export const Truncated: Story = { args: { graph: { ...graph, truncated: true } } };
 export const Empty: Story = { args: { graph: { ...graph, commits: [], branches: [] } } };
+
+export const Changes: Story = {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("tab", { name: "Changes" }));
+    await canvas.findByRole("button", { name: "web/src/history.ts", pressed: true });
+  },
+};

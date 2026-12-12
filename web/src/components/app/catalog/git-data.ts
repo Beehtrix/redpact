@@ -42,15 +42,41 @@ const files: FileChange[] = commits.map(([, parent, message], i) => ({
   old: parent ? ["export const enabled = false"] : null,
   new: parent ? ["// " + message, "export const enabled = true"] : ["# Test history"],
 }));
+const historyChanges: FileChange[] = [
+  {
+    ...files[0],
+    old: ["export function currentRun(runs) {", "  return runs[0]", "}"],
+    new: [
+      "export function currentRun(runs, savedId) {",
+      "  const selected = runs.find(run => run.id === savedId)",
+      "  return selected ?? runs[0]",
+      "}",
+    ],
+  },
+  {
+    path: "web/src/hooks/use-history.ts",
+    status: "added",
+    old: null,
+    new: ["export function useHistory(runs, selected) {", "  return runs.find(run => run.id === selected) ?? runs[0]", "}"],
+  },
+  { path: "web/tests/history.test.ts", status: "modified", old: ["expect(active).toBe(first)"], new: ["expect(active).toBe(selected)"] },
+  { path: "web/src/latest-run.ts", status: "deleted", old: ["export const latest = runs => runs[0]"], new: null },
+];
 export const read: Read = async (path) => {
   const commit = path.split("/")[3];
   const index = commits.findIndex(([sha]) => sha === commit);
   if (path.endsWith("/changes")) {
-    return { files: [files[index]], truncated: false };
+    return { files: index === 0 ? historyChanges : [files[index]], truncated: false };
   }
   if (path.endsWith("/tree")) {
-    return { paths: files.filter((_, i) => i === index || i >= Math.max(2, index)).map((f) => f.path), truncated: false };
+    return {
+      paths:
+        index === 0
+          ? [...historyChanges.filter((f) => f.new), files[2], files[3]].map((f) => f.path)
+          : files.filter((_, i) => i === index || i >= Math.max(2, index)).map((f) => f.path),
+      truncated: false,
+    };
   }
-  const file = files.find((f) => path.endsWith("/files/" + f.path));
+  const file = [...historyChanges, ...files].find((f) => path.endsWith("/files/" + f.path));
   return { path: file?.path, lines: file?.new };
 };
