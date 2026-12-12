@@ -19,6 +19,25 @@ for (const selector of [":root", ".dark"]) {
   const block = css.split(selector + " {")[1].split("}")[0];
   const tokens = Object.fromEntries(Array.from(block.matchAll(/--([\w-]+): (#[\da-f]{6});/gi), ([, name, hex]) => [name, hex]));
 
+  it(selector + " keeps Git lanes distinct and branch names legible on tinted labels", () => {
+    const inks = Array.from({ length: 8 }, (_, i) => tokens["git-lane-" + (i + 1)]);
+    expect(new Set(inks).size).toBe(8);
+    const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    for (const ink of inks) {
+      const tint =
+        "#" +
+        [1, 3, 5]
+          .map((i) =>
+            Math.round(0.12 * parseInt(ink.slice(i, i + 2), 16) + 0.88 * parseInt(tokens.background.slice(i, i + 2), 16))
+              .toString(16)
+              .padStart(2, "0"),
+          )
+          .join("");
+      expect(contrast(luminance(ink), luminance(tokens.background))).toBeGreaterThanOrEqual(3);
+      expect(contrast(luminance(tokens.foreground), luminance(tint))).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it.each([
     ["destructive", "danger-surface"],
     ["destructive", "danger-hover"],

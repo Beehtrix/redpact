@@ -33,3 +33,25 @@ export const Changes: Story = {
     await canvas.findByRole("button", { name: "web/src/history.ts", pressed: true });
   },
 };
+
+const parallel = [
+  "feat/run-history",
+  "fix/cache",
+  "feat/keyboard-navigation",
+  "docs/setup",
+  "refactor/checkout",
+  "feat/log-viewer",
+  "fix/retry",
+  "chore/dependencies",
+];
+export const ParallelBranches: Story = {
+  args: {
+    graph: {
+      ...graph,
+      commits: graph.commits.map((commit, index) =>
+        index < parallel.length ? { ...commit, parents: [graph.commits[parallel.length].sha] } : commit,
+      ),
+      branches: parallel.map((name, index) => ({ name, sha: graph.commits[index].sha, remote: false, checkoutId: null })),
+    },
+  },
+};

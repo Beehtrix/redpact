@@ -1,13 +1,15 @@
 import { useMemo, useState } from "react";
 import { Cloud, GitBranch } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { CommitFiles } from "./commit-files";
 import { Tabs, TabsList, TabsContent, TabsTrigger } from "@/components/ui/tabs";
 import { FileDiff } from "./file-diff";
 import { readApi, useResource, type Read } from "./resource";
 import type { Graph, Commit, Tree, File, Changes } from "@/api/generated/git";
 
+const colors = Array.from({ length: 8 }, (_, i) => "var(--git-lane-" + (i + 1) + ")");
+
 // Git returns children before parents. Reserve a lane until its commit appears.
-const colors = ["var(--chart-3)", "var(--success)", "var(--destructive)", "var(--primary)"];
 function layout(commits: Graph["commits"]) {
   let lanes: string[] = [];
   const ink = new Map<string, string>();
@@ -51,12 +53,12 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
     return <p className="p-4">No commits yet</p>;
   }
   const width = Math.max(80, x(Math.max(...rows.map((row) => row.lane))) + 16);
-  const columns = { gridTemplateColumns: width + "px minmax(220px,1fr) 138px 142px 82px" };
+  const columns = { gridTemplateColumns: width + "px minmax(324px,1fr) 138px 142px 82px" };
   const bound = (n: number) => resize(Math.max(20, Math.min(80, Math.round(n))));
   return (
     <div className="flex h-full min-h-80 min-w-0 flex-col bg-background text-[13px]">
       <div style={{ height: height + "%" }} className="shrink-0 overflow-auto">
-        <div style={{ minWidth: width + 582 }}>
+        <div style={{ minWidth: width + 686 }}>
           <div
             className="sticky top-0 z-10 grid h-7 items-center border-b bg-muted text-xs font-medium text-muted-foreground [&>span]:border-r [&>span]:px-2"
             style={columns}
@@ -74,7 +76,7 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
                   <button
                     type="button"
                     style={columns}
-                    aria-label={commit.message + " · " + commit.sha.slice(0, 7)}
+                    aria-label={[...refs.map((ref) => ref.name), commit.message, commit.sha.slice(0, 7)].join(" · ")}
                     aria-pressed={selected}
                     tabIndex={selected ? 0 : -1}
                     onClick={() => select(commit.sha)}
@@ -122,15 +124,24 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
                     </svg>
                     <span className="flex min-w-0 items-center gap-1.5 px-2">
                       {refs.slice(0, 2).map((ref) => (
-                        <span
+                        <Badge
                           key={String(ref.remote) + ref.name}
-                          className="flex max-w-[35%] items-center gap-1 rounded border bg-background px-1 text-[11px] font-medium"
-                          style={{ color: stroke, borderColor: stroke }}
+                          variant="outline"
+                          className="gap-1.5 rounded-md px-1.5 font-semibold"
+                          style={{
+                            maxWidth: refs.length === 1 ? "65%" : "38%",
+                            backgroundColor: "color-mix(in srgb, " + stroke + " 12%, var(--background))",
+                            borderColor: "color-mix(in srgb, " + stroke + " 32%, var(--background))",
+                          }}
                           title={ref.name}
                         >
-                          {ref.remote ? <Cloud className="size-3 shrink-0" /> : <GitBranch className="size-3 shrink-0" />}
+                          {ref.remote ? (
+                            <Cloud aria-hidden="true" style={{ color: stroke }} />
+                          ) : (
+                            <GitBranch aria-hidden="true" style={{ color: stroke }} />
+                          )}
                           <span className="truncate">{ref.name}</span>
-                        </span>
+                        </Badge>
                       ))}
                       {refs.length > 2 && (
                         <span
