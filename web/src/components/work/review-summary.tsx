@@ -1,4 +1,4 @@
-import { ArrowRight, GitBranch, GitMerge } from "lucide-react";
+import { ArrowRight, GitBranch } from "lucide-react";
 import type { Reason, ReportState } from "@/api/generated/evidence";
 import type { View } from "@/api/generated/report";
 import { Button } from "@/components/ui/button";
@@ -14,14 +14,14 @@ const states: Record<ReportState, string> = {
   pr_open: "Pull request open",
 };
 const reasons: Record<Reason, string> = {
-  new_failures: "New failures",
-  conflict: "Merge conflict",
-  base_moved: "Base branch changed",
-  source_changed: "Source changed",
-  not_run: "Incomplete tests",
-  not_compared: "Base comparison unavailable",
-  flaky: "Flaky tests",
-  partial: "Partial run",
+  new_failures: "Some checks failed here but passed on the base branch.",
+  conflict: "The branches have conflicting changes.",
+  base_moved: "The base branch changed after this run.",
+  source_changed: "The code changed after testing started.",
+  not_run: "Some checks didn’t finish.",
+  not_compared: "Some failures couldn’t be compared with the base branch.",
+  flaky: "Some checks passed and failed on the same code.",
+  partial: "This run covered only part of the test suite.",
 };
 
 export type Review = Pick<View, "checkoutId" | "state" | "version"> & {
@@ -68,14 +68,13 @@ export function ReviewSummary({ report, onMerge }: { report: Review; onMerge?: (
         ) : (
           onMerge &&
           state === "review" && (
-            <Button onClick={() => onMerge(checkoutId)}>
-              <GitMerge data-icon="inline-start" aria-hidden="true" />
-              Merge
+            <Button className="max-w-full" onClick={() => onMerge(checkoutId)}>
+              <span className="truncate">{base ? "Merge into " + base : "Merge branch"}</span>
             </Button>
           )
         )}
       </div>
-      {!!verdict?.reasons?.length && <p className="text-sm font-medium">{verdict.reasons.map((reason) => reasons[reason]).join(" · ")}</p>}
+      {!!verdict?.reasons?.length && <p className="text-sm font-medium">{verdict.reasons.map((reason) => reasons[reason]).join(" ")}</p>}
     </section>
   );
 }

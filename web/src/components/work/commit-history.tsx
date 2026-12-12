@@ -9,7 +9,7 @@ export function CommitHistory({ commits }: { commits: Commit[] }) {
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>No commits</EmptyTitle>
+          <EmptyTitle>No commits yet</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );

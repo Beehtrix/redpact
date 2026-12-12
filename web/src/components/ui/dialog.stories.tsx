@@ -19,16 +19,16 @@ export const Details: Story = {
   render: () => (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Run details</Button>
+        <Button variant="outline">View test results</Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent showCloseButton={false}>
         <DialogHeader>
-          <DialogTitle>Full run</DialogTitle>
-          <DialogDescription>All four checks passed on feat/run-history.</DialogDescription>
+          <DialogTitle>All 4 checks passed</DialogTitle>
+          <DialogDescription>Full run on feat/run-history</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
-            <Button>Done</Button>
+            <Button>Close results</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

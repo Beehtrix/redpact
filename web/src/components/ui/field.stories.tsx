@@ -8,9 +8,9 @@ export const Repository: Story = {
   render: () => (
     <FieldGroup>
       <Field>
-        <FieldLabel htmlFor="repository">Repository</FieldLabel>
+        <FieldLabel htmlFor="repository">Repository path</FieldLabel>
         <Input id="repository" aria-describedby="repo-description" placeholder="/projects/redpact" />
-        <FieldDescription id="repo-description">Local Git repository path</FieldDescription>
+        <FieldDescription id="repo-description">The local folder for this repository</FieldDescription>
       </Field>
     </FieldGroup>
   ),
@@ -21,7 +21,7 @@ export const Invalid: Story = {
       <Field data-invalid>
         <FieldLabel htmlFor="base">Base branch</FieldLabel>
         <Input id="base" aria-invalid aria-describedby="branch-error" defaultValue="origin/unknown" />
-        <FieldError id="branch-error">Branch not found</FieldError>
+        <FieldError id="branch-error">This repository has no branch named origin/unknown.</FieldError>
       </Field>
     </FieldGroup>
   ),

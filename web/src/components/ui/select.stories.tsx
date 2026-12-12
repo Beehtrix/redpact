@@ -9,7 +9,7 @@ const meta = {
   render: (args) => (
     <Select {...args}>
       <SelectTrigger aria-label="Base branch" className="w-56">
-        <SelectValue placeholder="Base branch" />
+        <SelectValue placeholder="Choose a base branch" />
       </SelectTrigger>
       <SelectContent>
         <SelectGroup>

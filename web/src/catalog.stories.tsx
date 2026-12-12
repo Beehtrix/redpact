@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CircleCheck, CircleX, Play, RefreshCw } from "lucide-react";
+import { CircleCheck, CircleX, RefreshCw } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -29,16 +29,13 @@ export const Components: StoryObj = {
       <section className="flex flex-col gap-3">
         <h2 className="font-semibold">Actions</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <Button>
-            <Play aria-hidden="true" data-icon="inline-start" />
-            Run tests
-          </Button>
+          <Button>Run tests</Button>
           <Button variant="outline">View changes</Button>
-          <Button variant="destructive">Remove</Button>
+          <Button variant="destructive">Remove worktree</Button>
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
-                <Button size="icon" variant="ghost" aria-label="Refresh">
+                <Button size="icon" variant="ghost" aria-label="Refresh runs">
                   <RefreshCw aria-hidden="true" />
                 </Button>
               </TooltipTrigger>
@@ -52,7 +49,7 @@ export const Components: StoryObj = {
         <h2 className="font-semibold">Filters</h2>
         <FieldGroup className="grid gap-4 sm:grid-cols-2">
           <Field>
-            <FieldLabel htmlFor="branch-filter">Worktree</FieldLabel>
+            <FieldLabel htmlFor="branch-filter">Branch</FieldLabel>
             <Input id="branch-filter" placeholder="Search branches" />
           </Field>
           <Field>
@@ -72,7 +69,7 @@ export const Components: StoryObj = {
           </Field>
           <Field orientation="horizontal">
             <Checkbox id="include-merged" defaultChecked />
-            <FieldLabel htmlFor="include-merged">Include merged</FieldLabel>
+            <FieldLabel htmlFor="include-merged">Include merged worktrees</FieldLabel>
           </Field>
           <Field orientation="horizontal">
             <Switch id="show-timestamps" />
@@ -100,7 +97,7 @@ export const Components: StoryObj = {
         </div>
         <div className="flex items-center gap-4 text-sm text-muted-foreground">
           <Progress aria-label="Tests completed" value={75} />
-          <span className="shrink-0 tabular-nums">3 of 4</span>
+          <span className="shrink-0 tabular-nums">3 of 4 tests complete</span>
         </div>
       </section>
     </main>

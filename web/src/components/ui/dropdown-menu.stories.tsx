@@ -4,7 +4,6 @@ import {
   DropdownMenuContent,
   DropdownMenuGroup,
   DropdownMenuTrigger,
-  DropdownMenuLabel,
   DropdownMenuCheckboxItem,
 } from "@/components/ui/dropdown-menu";
 import { useState } from "react";
@@ -15,11 +14,10 @@ function ColumnsMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline">Columns</Button>
+        <Button variant="outline">Choose columns</Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuGroup>
-          <DropdownMenuLabel>Visible columns</DropdownMenuLabel>
           <DropdownMenuCheckboxItem checked={author} onCheckedChange={setAuthor}>
             Author
           </DropdownMenuCheckboxItem>

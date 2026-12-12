@@ -9,7 +9,7 @@ const states: Record<AgentState, string> = {
   running: "Running",
   exited: "Exited",
   failed: "Failed",
-  cli_missing: "CLI missing",
+  cli_missing: "CLI not found",
   not_signed_in: "Not signed in",
 };
 
@@ -19,7 +19,7 @@ export function AgentRuns({ agents }: { agents: Pick<AgentRecord, "id" | "role" 
     return (
       <Empty>
         <EmptyHeader>
-          <EmptyTitle>No agent runs</EmptyTitle>
+          <EmptyTitle>No agent runs yet</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
@@ -32,7 +32,7 @@ export function AgentRuns({ agents }: { agents: Pick<AgentRecord, "id" | "role" 
           <span className="mr-auto font-medium">
             {agent.cli === "codex" ? "Codex" : "Claude"} · {roles[agent.role]}
           </span>
-          {agent.exitCode !== null && <span className="text-sm text-muted-foreground">Exit {agent.exitCode}</span>}
+          {agent.exitCode !== null && <span className="text-sm text-muted-foreground">Exit code {agent.exitCode}</span>}
           <Badge variant={agent.state === "running" || agent.state === "exited" ? "secondary" : "destructive"}>
             {agent.state === "running" && <Spinner aria-hidden="true" />}
             {states[agent.state]}

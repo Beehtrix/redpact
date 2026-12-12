@@ -7,7 +7,7 @@ import { ReviewSummary } from "./review-summary";
 import { TestResults } from "./test-results";
 
 type Props = ComponentProps<typeof ReviewSummary> &
-  ComponentProps<typeof TestResults> &
+  Pick<ComponentProps<typeof TestResults>, "tests"> &
   ComponentProps<typeof CommitHistory> &
   ComponentProps<typeof AgentRuns>;
 
@@ -26,7 +26,7 @@ export function ReviewPanel({ report, onMerge, tests, commits, agents }: Props) 
             <TabsTrigger value="agents">Agents</TabsTrigger>
           </TabsList>
           <TabsContent value="tests">
-            <TestResults tests={tests} />
+            <TestResults tests={tests} base={report.facts.base} />
           </TabsContent>
           <TabsContent value="commits">
             <CommitHistory commits={commits} />

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { LoaderCircle, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const meta = {
@@ -21,18 +21,14 @@ type Story = StoryObj<typeof meta>;
 /** Choose a variant and size for a text action. */
 export const Playground: Story = {};
 
+/** Use the full-run label only when every default test will run. */
+export const FullRun: Story = { args: { children: "Run all tests" } };
+export const Selection: Story = { args: { children: "Run selected tests" } };
+export const SingleTest: Story = { args: { children: "Run test" } };
+
 /** Keep the action disabled while the run is in progress. */
 export const Running: Story = {
-  args: {
-    disabled: true,
-    "aria-busy": true,
-    children: (
-      <>
-        <LoaderCircle aria-hidden="true" data-icon="inline-start" className="motion-safe:animate-spin" />
-        Running tests
-      </>
-    ),
-  },
+  args: { disabled: true, "aria-busy": true, children: "Running tests" },
 };
 
 /** Supply an accessible name for actions without visible text. */

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { GitBranch, Play } from "lucide-react";
+import { GitBranch } from "lucide-react";
 import { Button } from "./components/ui/button";
 
 const surfaces = ["background", "foreground", "primary", "primary-hover", "accent", "accent-foreground", "muted-foreground", "destructive"];
@@ -20,10 +20,7 @@ function Workspace() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Button variant="outline">View changes</Button>
-            <Button>
-              <Play data-icon="inline-start" aria-hidden="true" />
-              Run tests
-            </Button>
+            <Button>Run tests</Button>
           </div>
         </div>
       </section>

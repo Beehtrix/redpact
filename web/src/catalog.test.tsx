@@ -1,8 +1,12 @@
 import { Progress } from "./components/ui/progress";
-import { render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { composeStories } from "@storybook/react-vite";
-import { expect, it } from "vitest";
+import { afterEach, expect, it } from "vitest";
+import * as overview from "./catalog.stories";
+import * as dialogs from "./components/ui/dialog.stories";
 import * as buttonStories from "./components/ui/button.stories";
+
+afterEach(cleanup);
 
 const { Running, Refresh } = composeStories(buttonStories);
 
@@ -33,4 +37,20 @@ it("registers every shared UI component in Storybook with examples and documenta
 it("exposes the displayed run progress to assistive technology", () => {
   render(<Progress aria-label="Tests completed" value={75} />);
   expect(screen.getByRole("progressbar", { name: "Tests completed" }).getAttribute("aria-valuenow")).toBe("75");
+});
+
+it("names the action and shows the test outcome in the dialog heading", () => {
+  const { Details } = composeStories(dialogs);
+  render(<Details />);
+  fireEvent.click(screen.getByRole("button", { name: "View test results" }));
+  expect(screen.getByRole("dialog", { name: "All 4 checks passed" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Close results" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+it("keeps the main action text-only and gives the refresh icon a name", () => {
+  const { Components } = composeStories(overview);
+  render(<Components />);
+  expect(screen.getByRole("button", { name: "Run tests" }).querySelector("svg")).toBeNull();
+  expect(screen.getByRole("button", { name: "Refresh runs" }).textContent).toBe("");
 });

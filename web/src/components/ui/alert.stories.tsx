@@ -8,8 +8,8 @@ export const Info: Story = {
   render: () => (
     <Alert>
       <InfoIcon />
-      <AlertTitle>Partial run</AlertTitle>
-      <AlertDescription>Two of four checks ran.</AlertDescription>
+      <AlertTitle>2 of 4 checks ran</AlertTitle>
+      <AlertDescription>This run only covered Unit tests and Web.</AlertDescription>
     </Alert>
   ),
 };
@@ -17,8 +17,8 @@ export const Failure: Story = {
   render: () => (
     <Alert variant="destructive">
       <CircleX />
-      <AlertTitle>New failure</AlertTitle>
-      <AlertDescription>Web passed on main and failed here.</AlertDescription>
+      <AlertTitle>Web failed on this branch</AlertTitle>
+      <AlertDescription>The same check passed on main.</AlertDescription>
     </Alert>
   ),
 };

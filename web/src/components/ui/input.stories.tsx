@@ -6,7 +6,7 @@ const meta = {
   component: Input,
   tags: ["autodocs"],
   parameters: { layout: "centered" },
-  args: { "aria-label": "Branch", placeholder: "Filter branches", className: "w-72 max-w-[85vw]" },
+  args: { "aria-label": "Branch", placeholder: "Search branches", className: "w-72 max-w-[85vw]" },
 } satisfies Meta<typeof Input>;
 export default meta;
 type Story = StoryObj<typeof meta>;
