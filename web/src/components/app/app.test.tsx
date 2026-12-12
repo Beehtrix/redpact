@@ -118,6 +118,7 @@ it("keeps one sidebar toggle in the active header on desktop", async () => {
     expect(header).not.toBeNull();
     const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
     expect(header?.contains(toggle)).toBe(true);
+    expect(toggle.classList.contains("aria-expanded:not-hover:bg-transparent")).toBe(true);
     expect(screen.queryByRole("button", { name: "Collapse sidebar" })).toBeNull();
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("false");

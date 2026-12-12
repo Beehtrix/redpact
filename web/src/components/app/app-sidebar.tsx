@@ -253,7 +253,7 @@ export function MenuToggle() {
     <SidebarTrigger
       aria-label="Toggle sidebar"
       aria-expanded={isMobile ? openMobile : open}
-      className="shrink-0 text-muted-foreground hover:text-foreground"
+      className="shrink-0 text-muted-foreground hover:text-foreground aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground"
     />
   );
 }
