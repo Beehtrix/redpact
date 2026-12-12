@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { Graph } from "@/api/generated/git";
+import { graph as exampleGraph, read as readCommit } from "./catalog/git-data";
 import { App } from "./app";
 import { rows, paths } from "./review-examples";
 import type { Workspace } from "./navigation";
 
 const meta = {
-  title: "Redpact/App",
+  title: "Redpact/Layout/AppShell",
   component: App,
   parameters: { layout: "fullscreen", docs: { story: { inline: false, height: "680px" } }, controls: { disable: true } },
   tags: ["autodocs", "!manifest"],
@@ -18,34 +18,7 @@ const projects: Workspace[] = ["Redpact", "Web console"].map((name, index) => ({
   name,
   repos: [{ id: String(index), known: true, name }],
 }));
-const history: [string, string, string, string][] = [
-  ["93b1c79", "f84bd21", "Keep the selected run after refresh", "Alex Kim"],
-  ["1601ae7", "03fde19", "Isolate each worktree’s cache", "Sam Lee"],
-  ["f84bd21", "ae41498", "Group recent runs by branch", "Alex Kim"],
-  ["03fde19", "ae41498", "Reuse the workspace volume", "Sam Lee"],
-  ["ae41498", "2460b31", "Show setup progress for new projects", "Jamie Park"],
-  ["2460b31", "88375fb", "Track changes to the base branch", "Alex Kim"],
-  ["88375fb", "def0a27", "Include test duration in the report", "Sam Lee"],
-  ["def0a27", "", "Record test runs by checkout", "Jamie Park"],
-];
-const graph: Graph = {
-  repoId: "0",
-  repo: "redpact",
-  base: "main",
-  truncated: false,
-  commits: history.map(([sha, parent, message, author], index) => ({
-    sha,
-    parents: parent ? [parent] : [],
-    message,
-    author,
-    at: new Date(Date.UTC(2026, 11, 12 - index)).toISOString(),
-    verdict: null,
-  })),
-  branches: [
-    ...rows.map((t, i) => ({ checkoutId: t.checkoutId, sha: history[[0, 1, 4][i]][0], name: t.branch, remote: false })),
-    { checkoutId: null, sha: "2460b31", name: "main", remote: false },
-  ],
-};
+const graph = { ...exampleGraph, repoId: "0" };
 const data: Record<string, unknown> = {
   projects,
   "reports/history": {
@@ -94,9 +67,14 @@ const data: Record<string, unknown> = {
   },
   "repos/1/tests": { tests: [] },
 };
-export const WorkspaceReview: Story = {
+export const Default: Story = {
   args: {
-    read: async (path) => (path.startsWith("agents/") ? data["agents/demo/output"] : (data[path] ?? [])),
+    read: async (path, signal) => {
+      if (path.includes("/commits/")) {
+        return readCommit(path, signal);
+      }
+      return path.startsWith("agents/") ? data["agents/demo/output"] : (data[path] ?? []);
+    },
     write: async (path) => (path.endsWith("/questions") ? { id: crypto.randomUUID(), state: "exited", session: "demo" } : { id: "demo" }),
   },
 };
@@ -110,24 +88,24 @@ export const Offline: Story = {
 };
 
 export const FileChanges: Story = {
-  args: WorkspaceReview.args,
+  args: Default.args,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Diff" }));
     await canvas.findByRole("searchbox", { name: "Filter files" });
   },
 };
 export const Tests: Story = {
-  args: WorkspaceReview.args,
+  args: Default.args,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Tests" }));
     await canvas.findByText("go test ./...");
   },
 };
 export const AgentChat: Story = {
-  args: WorkspaceReview.args,
+  args: Default.args,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Agent" }));
     await canvas.findByRole("textbox", { name: "Question" });
   },
 };
-export const Blocked: Story = { args: { ...WorkspaceReview.args, initialCheckout: "cache" } };
+export const Blocked: Story = { args: { ...Default.args, initialCheckout: "cache" } };

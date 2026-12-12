@@ -3,7 +3,7 @@ import { composeStories } from "@storybook/react-vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as stories from "./app.stories";
 
-const { WorkspaceReview: Dashboard, NoProjects, Offline } = composeStories(stories);
+const { Default: Dashboard, NoProjects, Offline } = composeStories(stories);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
@@ -125,6 +125,7 @@ it("keeps one sidebar toggle in the active header on desktop", async () => {
     }
     const header = screen.getByRole("main").querySelector("header");
     expect(header).not.toBeNull();
+    expect(header?.getAttribute("aria-label")).toBe(name === "Git Graph" ? "Git Graph" : "Worktree");
     const toggle = screen.getByRole("button", { name: "Toggle sidebar" });
     expect(header?.contains(toggle)).toBe(true);
     expect(toggle.classList.contains("aria-expanded:not-hover:bg-transparent")).toBe(true);
@@ -159,8 +160,8 @@ it("organizes review facts and configured tests for quick scanning", async () =>
 
 it("opens a filtered review and goes from the report to an inline diff", async () => {
   render(<Dashboard />);
-  const queue = within(await screen.findByRole("region", { name: "Review inbox" }));
-  fireEvent.click(queue.getByRole("button", { name: "Filter reviews" }));
+  const queue = within(await screen.findByRole("region", { name: "Worktree list" }));
+  fireEvent.click(queue.getByRole("button", { name: "Filter worktrees" }));
   fireEvent.change(queue.getByRole("searchbox"), { target: { value: "history" } });
   expect(queue.queryByText("fix/cache")).toBeNull();
   fireEvent.click(queue.getByText("feat/run-history"));
@@ -174,7 +175,7 @@ it("opens a filtered review and goes from the report to an inline diff", async (
 
 it("filters pending and all reviews without mixing worktrees", async () => {
   render(<Dashboard />);
-  const inbox = within(await screen.findByRole("region", { name: "Review inbox" }));
+  const inbox = within(await screen.findByRole("region", { name: "Worktree list" }));
   fireEvent.click(inbox.getByRole("button", { name: "To review" }));
   expect(inbox.queryByText("fix/cache")).toBeNull();
   fireEvent.click(inbox.getByRole("button", { name: "All" }));
@@ -183,7 +184,7 @@ it("filters pending and all reviews without mixing worktrees", async () => {
 
 it("opens the first review beside the queue with Redpact tabs and adjacent actions", async () => {
   render(<Dashboard />);
-  expect(await screen.findByRole("heading", { name: "Reviews" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "Worktrees" })).toBeDefined();
   const main = within(screen.getByRole("main"));
   expect(await main.findByText("Activity")).toBeDefined();
   expect(main.getByText("Files changed")).toBeDefined();

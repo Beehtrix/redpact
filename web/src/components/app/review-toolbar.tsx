@@ -26,21 +26,36 @@ export function ReviewToolbar({
         ))}
       </TabsList>
       <div role="group" aria-label="Worktree actions" className="ml-auto flex items-center gap-2">
-        <Button
-          size="sm"
-          className="rounded-full"
-          title={base ? "Merge into " + base : "Merge"}
-          disabled={disabled || merging}
-          onClick={onMerge}
-        >
-          {merging ? "Merging…" : "Merge"}
-        </Button>
-
+        <MergeButton base={base} disabled={disabled} merging={merging} onMerge={onMerge} />
         <Button size="sm" variant="outline" className="rounded-full" aria-expanded={chat} onClick={onAgent}>
           <MousePointer2 />
           Agent
         </Button>
       </div>
     </div>
+  );
+}
+
+export function MergeButton({
+  base,
+  disabled,
+  merging,
+  onMerge,
+}: {
+  base?: string | null;
+  disabled: boolean;
+  merging: boolean;
+  onMerge: () => void;
+}) {
+  return (
+    <Button
+      size="sm"
+      className="rounded-full"
+      title={base ? "Merge into " + base : "Merge"}
+      disabled={disabled || merging}
+      onClick={onMerge}
+    >
+      {merging ? "Merging…" : "Merge"}
+    </Button>
   );
 }

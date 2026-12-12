@@ -1,28 +1,17 @@
 // Reviews split view adapted from github.com/ln-dev7/circle (MIT, licenses/circle.txt).
 import { useState, useEffect } from "react";
-import { ChevronRight, Ellipsis, Play } from "lucide-react";
+import { WorktreeHeader } from "./worktree-header";
 import { ReviewToolbar } from "./review-toolbar";
 import { ReviewOverview } from "./review-overview";
 import { ReviewDiff } from "./review-diff";
-import { ReviewIcon } from "./reviews";
 import type { View } from "@/api/generated/report";
 import type { Listing } from "@/api/generated/config";
 import type { Changes } from "@/api/generated/git";
 import type { Checkout, Run } from "@/api/generated/evidence";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 
-import { TestResults } from "@/components/work/test-results";
+import { WorktreeTests } from "@/components/work/test-results";
 import { label, type Tree } from "./navigation";
-import { MenuToggle } from "./app-sidebar";
 import { ChatPanel } from "./chat-panel";
 import { useResource, type Read, type Write } from "./resource";
 
@@ -149,77 +138,27 @@ export function ReviewDetail({
   }
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <header className="flex h-11 shrink-0 items-center gap-2 border-b px-3 text-[13px]">
-        <MenuToggle />
-        <span className="hidden max-w-36 truncate text-muted-foreground sm:block">{tree.repo}</span>
-        <ChevronRight className="hidden size-3 shrink-0 text-muted-foreground sm:block" />
-        <ReviewIcon tree={tree} />
-        <span className="truncate font-medium">{tree.title || label(tree)}</span>
-        {view && (
-          <span className="hidden shrink-0 gap-1.5 text-xs sm:flex">
-            <span className="text-success">+{view.facts.files.insertions}</span>
-            <span className="text-destructive">−{view.facts.files.deletions}</span>
-          </span>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button disabled={busy} variant="ghost" size="icon-sm" aria-label="More actions">
-              <Ellipsis />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem disabled={running} onSelect={runAll}>
-              <Play />
-              Run all tests
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              onSelect={() => {
-                setHistory(true);
-                setTab("Tests");
-              }}
-            >
-              View run history
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              disabled={!tree.path}
-              onSelect={() => {
-                window.location.href = "vscode://file" + tree.path.split("/").map(encodeURIComponent).join("/");
-              }}
-            >
-              Open in editor
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => void act(() => write(path + ":reveal", {}), "Folder requested.")}>
-              Open in Finder
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!tree.branch}
-              onSelect={() => void act(() => navigator.clipboard.writeText(tree.branch), "Branch name copied.")}
-            >
-              Copy branch name
-            </DropdownMenuItem>
-            <DropdownMenuItem
-              disabled={!tree.path}
-              onSelect={() => void act(() => navigator.clipboard.writeText(tree.path), "Worktree path copied.")}
-            >
-              Copy worktree path
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              variant="destructive"
-              disabled={!!ids.length || checkout.loading || checkout.failed}
-              onSelect={() =>
-                void act(async () => {
-                  await write(path);
-                  onRemoved();
-                }, "")
-              }
-            >
-              Remove from Redpact
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </header>
+      <WorktreeHeader
+        tree={tree}
+        files={view?.facts.files}
+        busy={busy}
+        running={running}
+        status={merging ? "Merging…" : running ? "Tests running" : undefined}
+        canRemove={!ids.length && !checkout.loading && !checkout.failed}
+        runAll={runAll}
+        onHistory={() => {
+          setHistory(true);
+          setTab("Tests");
+        }}
+        onReveal={() => void act(() => write(path + ":reveal", {}), "Folder requested.")}
+        onCopy={(value, message) => void act(() => navigator.clipboard.writeText(value), message)}
+        onRemove={() =>
+          void act(async () => {
+            await write(path);
+            onRemoved();
+          }, "")
+        }
+      />
       {warning && <p role="status">Some worktrees couldn’t be loaded.</p>}
       {notice && (
         <p role="status" className="bg-accent px-7 py-2 text-sm text-accent-foreground">
@@ -276,66 +215,22 @@ export function ReviewDetail({
             />
           </TabsContent>
           <TabsContent value="Tests" className="min-w-0 overflow-auto">
-            <div className="mx-auto max-w-5xl px-5 py-7 lg:px-10">
-              <div className="mb-6 flex flex-wrap items-center gap-2">
-                <div className="mr-auto">
-                  <h1 className="text-xl font-semibold tracking-tight">Tests</h1>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {run.data ? run.data.status : tests.length + " configured"} · {label(tree)}
-                  </p>
-                </div>
-                <Button variant="ghost" size="sm" aria-expanded={history} onClick={() => setHistory(!history)}>
-                  Run history
-                </Button>
-                <Button variant="outline" size="sm" disabled={busy || running} onClick={runAll}>
-                  {running ? "Running…" : "Run all tests"}
-                </Button>
-              </div>
-              {history && (
-                <section className="mb-5 flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
-                  <h2 className="font-semibold">Recent runs</h2>
-                  {ids.length
-                    ? ids.map((id) => (
-                        <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
-                          {id}
-                        </Button>
-                      ))
-                    : "No runs yet"}
-                </section>
-              )}
-              <div className="overflow-hidden rounded-lg border bg-card">
-                {run.loading || (!run.data && commands.loading) ? (
-                  "Loading tests…"
-                ) : run.failed ? (
-                  "Couldn’t load results."
-                ) : run.data ? (
-                  <TestResults tests={run.data.tests ?? []} base={base} />
-                ) : commands.failed || commands.data?.error ? (
-                  "Couldn’t load tests."
-                ) : tests.length ? (
-                  <Table aria-label="Configured tests">
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Test</TableHead>
-                        <TableHead>Command</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {tests.map((test) => (
-                        <TableRow key={test.name}>
-                          <TableCell className="font-medium">{test.name}</TableCell>
-                          <TableCell className="whitespace-normal">
-                            <code className="wrap-anywhere text-xs">{test.command}</code>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                ) : (
-                  <p className="p-5 text-muted-foreground">No tests configured</p>
-                )}
-              </div>
-            </div>
+            <WorktreeTests
+              branch={label(tree)}
+              base={base}
+              run={run}
+              tests={tests}
+              commandsLoading={commands.loading}
+              commandsFailed={!!(commands.failed || commands.data?.error)}
+              history={history}
+              onHistory={setHistory}
+              ids={ids}
+              current={current}
+              onPick={setPicked}
+              running={running}
+              busy={busy}
+              onRun={runAll}
+            />
           </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
             <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />

@@ -1,14 +1,12 @@
 import { pointerFocus } from "@/lib/pointer-focus";
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
 import type { Graph } from "@/api/generated/git";
-import { Button } from "@/components/ui/button";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 
-import { AppSidebar, MenuToggle } from "./app-sidebar";
+import { PageHeader } from "./page-header";
+import { AppSidebar } from "./app-sidebar";
 import { GitGraph } from "./git-graph";
 import { type Workspace, type Tree, type Navigation } from "./navigation";
 
@@ -74,7 +72,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
     if (!repo) {
       return <p>No connected repositories</p>;
     }
-    return graph.data && <GitGraph graph={graph.data} />;
+    return graph.data && <GitGraph read={read} graph={graph.data} />;
   }
   return (
     <TooltipProvider>
@@ -108,35 +106,16 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
             />
           ) : (
             <div className="flex h-full flex-col">
-              <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-2 sm:px-5">
-                <MenuToggle />
-                <h1 className="mr-auto text-sm font-semibold">{page === "Git Graph" ? page : "Reviews"}</h1>
-                {repo && repos.length > 1 && page === "Git Graph" && (
-                  <Select
-                    value={repo.id}
-                    onValueChange={(id) => {
-                      setRepoId(id);
-                      setCheckout("");
-                    }}
-                  >
-                    <SelectTrigger aria-label="Repository">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectGroup>
-                        {repos.map((r) => (
-                          <SelectItem key={r.id} value={r.id}>
-                            {r.name}
-                          </SelectItem>
-                        ))}
-                      </SelectGroup>
-                    </SelectContent>
-                  </Select>
-                )}
-                <Button variant="ghost" size="icon" aria-label="Refresh" onClick={() => setRevision((n) => n + 1)}>
-                  <RefreshCw />
-                </Button>
-              </header>
+              <PageHeader
+                title={page === "Git Graph" ? page : "Worktrees"}
+                repos={page === "Git Graph" ? repos : []}
+                repoId={repo?.id}
+                onRepository={(id) => {
+                  setRepoId(id);
+                  setCheckout("");
+                }}
+                onRefresh={() => setRevision((n) => n + 1)}
+              />
               <div className={page === "Inbox" ? "flex-1 overflow-auto text-sm" : "flex-1 overflow-auto px-4 py-5 text-sm sm:px-6"}>
                 {inbox.data?.warnings?.length ? (
                   <p role="status" className="mb-4 text-muted-foreground">

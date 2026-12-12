@@ -87,7 +87,7 @@ export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?:
       [t.repo, t.title, branchLabel(t), t.base].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
-    <section aria-label="Review inbox">
+    <section aria-label="Worktree list">
       <div className="flex items-center gap-1.5">
         {["To review", "All"].map((name) => (
           <Button
@@ -103,7 +103,7 @@ export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?:
         ))}
         <Button
           className="ml-auto"
-          aria-label="Filter reviews"
+          aria-label="Filter worktrees"
           aria-expanded={filter}
           size="icon-sm"
           variant="ghost"
@@ -119,13 +119,13 @@ export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?:
         <Input
           className="mt-2"
           type="search"
-          placeholder="Filter reviews…"
-          aria-label="Filter reviews"
+          placeholder="Filter worktrees…"
+          aria-label="Filter worktrees"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
-      {!items.length && <p className="p-2 text-sm text-muted-foreground">No matching reviews</p>}
+      {!items.length && <p className="p-2 text-sm text-muted-foreground">No matching worktrees</p>}
       {Object.entries(groups).map(([key, title]) => {
         const rows = items.filter((t) => t.group === key);
         return rows.length ? (

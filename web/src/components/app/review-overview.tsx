@@ -5,6 +5,8 @@ import { VerdictBadge } from "@/components/work/worktree-list";
 import { CommitHistory } from "@/components/work/commit-history";
 import { type Tree, label } from "./navigation";
 
+type ReportView = Pick<View, "summary" | "version"> & { facts: Pick<View["facts"], "files" | "commits"> };
+
 export function ReviewOverview({
   tree,
   view,
@@ -17,7 +19,7 @@ export function ReviewOverview({
   failed,
 }: {
   tree: Tree;
-  view?: View | null;
+  view?: ReportView | null;
   title: string;
   base: string;
   status: State | null;
@@ -120,7 +122,7 @@ function FilesPanel({ tree, count, open }: { tree: Tree; count?: number; open: (
     </section>
   );
 }
-function Report({ view, hasTitle }: { view: View; hasTitle: boolean }) {
+function Report({ view, hasTitle }: { view: ReportView; hasTitle: boolean }) {
   const { summary, version } = view;
   if (!summary) {
     return null;

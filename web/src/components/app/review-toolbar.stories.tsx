@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ToolbarPreview } from "./toolbar-preview";
 
 const meta = {
-  title: "Redpact/Review toolbar",
+  title: "Redpact/Worktree/Toolbar",
   component: ToolbarPreview,
   tags: ["autodocs"],
   parameters: { layout: "padded" },

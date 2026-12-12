@@ -51,7 +51,12 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
     setOpenMobile(false);
   }
   const options = [
-    ...pageNames.map((name) => ({ id: "page-" + name, text: name === "Inbox" ? "Reviews" : name, detail: "Page", go: () => select(name) })),
+    ...pageNames.map((name) => ({
+      id: "page-" + name,
+      text: name === "Inbox" ? "Worktrees" : name,
+      detail: "Page",
+      go: () => select(name),
+    })),
     ...trees.map((t) => ({ id: t.checkoutId, text: label(t), detail: t.repo, go: () => select("Work", t) })),
   ].filter((o) => (o.text + " " + o.detail).toLowerCase().includes(query.trim().toLowerCase()));
   function choose(go: () => void) {
@@ -62,7 +67,7 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
     <>
       <Sidebar>
         <div className="flex h-11 shrink-0 items-center gap-1 px-3">
-          <h2 aria-label="Reviews" className="mr-auto">
+          <h2 aria-label="Worktrees" className="mr-auto">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
@@ -71,7 +76,7 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
                   aria-label={"Switch project, " + (project?.name ?? "No project")}
                   className="px-2 text-sm font-medium"
                 >
-                  Reviews
+                  Worktrees
                   <ChevronDown className="ml-auto text-muted-foreground" aria-hidden="true" data-icon="inline-end" />
                 </Button>
               </DropdownMenuTrigger>
