@@ -6,7 +6,7 @@ const preview: Preview = {
   decorators: [withThemeByClassName<ReactRenderer>({ themes: { light: "", dark: "dark" }, defaultTheme: "light" })],
   parameters: {
     backgrounds: { disable: true },
-    options: { storySort: { order: ["Foundations", "UI", "Redpact"] } },
+    options: { storySort: { order: ["UI", ["Overview", "*"], "Foundations", "Redpact"] } },
   },
 };
 
