@@ -100,7 +100,7 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
                         event.currentTarget.closest("ol")?.querySelectorAll("button")[target]?.focus();
                       }
                     }}
-                    className="grid h-7 w-full scroll-mt-7 items-center text-left hover:bg-muted/70 focus-visible:outline-1 focus-visible:-outline-offset-1 aria-pressed:bg-primary/15"
+                    className="group/commit grid h-7 w-full scroll-mt-7 items-center text-left hover:bg-muted/70 focus-visible:outline-1 focus-visible:-outline-offset-1 aria-pressed:bg-primary/15"
                   >
                     <svg aria-hidden="true" width={width} height="28" className="pointer-events-none overflow-visible">
                       {index + 1 < rows.length &&
@@ -157,11 +157,14 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
                         {commit.message.split("\n")[0]}
                       </span>
                     </span>
-                    <span className="truncate px-2 text-muted-foreground">{commit.author}</span>
-                    <time className="truncate px-2 text-xs text-muted-foreground tabular-nums" dateTime={commit.at}>
+                    <span className="truncate px-2 text-muted-foreground group-aria-pressed/commit:text-foreground">{commit.author}</span>
+                    <time
+                      className="truncate px-2 text-xs text-muted-foreground tabular-nums group-aria-pressed/commit:text-foreground"
+                      dateTime={commit.at}
+                    >
                       {commit.at.slice(0, 16).replace("T", " ")}
                     </time>
-                    <code className="px-2 text-xs text-muted-foreground">
+                    <code className="px-2 text-xs text-muted-foreground group-aria-pressed/commit:text-foreground">
                       {commit.sha.startsWith("wip:") ? "WIP" : commit.sha.slice(0, 7)}
                     </code>
                   </button>
@@ -217,10 +220,10 @@ export function CommitDetail({
     ? "checkouts/" + encodeURIComponent(commit.sha.slice(4))
     : "repos/" + encodeURIComponent(repoId) + "/commits/" + encodeURIComponent(commit.sha);
   return (
-    <Tabs defaultValue={initial} className="min-h-0 flex-1 gap-0 overflow-hidden">
+    <Tabs defaultValue={initial === "File tree" ? "files" : initial} className="min-h-0 flex-1 gap-0 overflow-hidden">
       <TabsList variant="line" className="w-full shrink-0 justify-start border-b px-3" aria-label="Commit details">
         {["Commit", "Changes", "File tree"].map((tab) => (
-          <TabsTrigger className="flex-none px-3" key={tab} value={tab}>
+          <TabsTrigger className="flex-none px-3" key={tab} value={tab === "File tree" ? "files" : tab}>
             {tab}
           </TabsTrigger>
         ))}
@@ -228,7 +231,7 @@ export function CommitDetail({
       <TabsContent value="Changes" className="min-h-0 overflow-auto">
         <CommitChanges key={path} path={path} read={read} />
       </TabsContent>
-      <TabsContent value="File tree" className="min-h-0 overflow-auto">
+      <TabsContent value="files" className="min-h-0 overflow-auto">
         <FileViewer key={path} path={path} read={read} />
       </TabsContent>
       <TabsContent value="Commit" className="flex flex-col gap-3 overflow-auto p-4">

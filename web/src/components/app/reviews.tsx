@@ -64,12 +64,17 @@ function ReviewRow({
       aria-current={selected || undefined}
       type="button"
       onClick={() => select(review)}
-      className="flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] transition-colors hover:bg-foreground/5 aria-current:bg-foreground/8"
+      className="group/row flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] transition-colors hover:bg-foreground/5 aria-current:bg-foreground/8"
     >
       <ReviewIcon tree={review} />
-      <span className="flex-1 truncate">{review.title || name}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate">{review.title || branchLabel(review)}</span>
+        {multiple && (
+          <span className="block truncate text-xs text-muted-foreground group-aria-current/row:text-foreground">{review.repo}</span>
+        )}
+      </span>
       {date && (
-        <time className="hidden shrink-0 text-xs text-muted-foreground lg:inline" dateTime={date}>
+        <time className="hidden shrink-0 text-xs text-muted-foreground group-aria-current/row:text-foreground lg:inline" dateTime={date}>
           {new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
         </time>
       )}

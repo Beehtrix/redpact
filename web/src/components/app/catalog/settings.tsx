@@ -1,9 +1,10 @@
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
-import type { SetupTest } from "@/api/generated/api";
+import type { TestListed } from "@/api/generated/config";
+type Command = Pick<TestListed, "name" | "command" | "dir" | "uses"> & Partial<Pick<TestListed, "timeout">>;
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -18,7 +19,7 @@ function Row({ label, description, children }: { label: string; description?: st
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4">
       <div>
-        <p className="font-medium">{label}</p>
+        <p className="font-medium break-all">{label}</p>
         {description && <p className="mt-1 text-xs text-muted-foreground">{description}</p>}
       </div>
       {children}
@@ -27,12 +28,28 @@ function Row({ label, description, children }: { label: string; description?: st
 }
 export function General({ customLayout = true }: { customLayout?: boolean }) {
   const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const root = document.documentElement;
+    const original = root.classList.contains("dark");
+    const sync = () => setDark(root.classList.contains("dark"));
+    const observer = new MutationObserver(sync);
+    sync();
+    observer.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      observer.disconnect();
+      root.classList.toggle("dark", original);
+    };
+  }, []);
   const [custom, setCustom] = useState(customLayout);
   return (
-    <div className={dark ? "dark bg-background text-foreground" : "bg-background text-foreground"}>
+    <div className="bg-background text-foreground">
       <Section title="General">
         <Row label="Dark mode" description="Appearance on this device">
-          <Switch aria-label="Dark mode" checked={dark} onCheckedChange={setDark} />
+          <Switch
+            aria-label="Dark mode"
+            checked={dark}
+            onCheckedChange={(value) => document.documentElement.classList.toggle("dark", value)}
+          />
         </Row>
         <Row label="Pane sizes" description={custom ? "Custom layout" : "Default layout"}>
           <Button variant="outline" size="sm" disabled={!custom} onClick={() => setCustom(false)}>
@@ -65,14 +82,14 @@ export function Repository({ name, path, base, remote }: { name: string; path: s
   );
 }
 
-export function Tests({ repositories }: { repositories: Record<string, SetupTest[]> }) {
+export function Tests({ repositories }: { repositories: Record<string, Command[]> }) {
   const names = Object.keys(repositories);
   const [selected, setSelected] = useState(names[0]);
   const current = names.includes(selected) ? selected : names[0];
   const tests = repositories[current] ?? [];
   return (
     <Section title="Tests">
-      <div role="group" aria-label="Repository" className="flex gap-2 pb-4">
+      <div role="group" aria-label="Repository" className="flex flex-wrap gap-2 pb-4">
         {names.map((name) => (
           <Button
             key={name}
@@ -85,19 +102,7 @@ export function Tests({ repositories }: { repositories: Record<string, SetupTest
           </Button>
         ))}
       </div>
-      {tests.length ? (
-        tests.map((test) => (
-          <Row key={test.name} label={test.name} description={test.dir ?? "Repository root"}>
-            <code className="rounded-md bg-muted px-2 py-1 text-xs break-all">{test.command}</code>
-          </Row>
-        ))
-      ) : (
-        <Empty>
-          <EmptyHeader>
-            <EmptyTitle>No tests configured</EmptyTitle>
-          </EmptyHeader>
-        </Empty>
-      )}
+      <TestCommands tests={tests} />
     </Section>
   );
 }
@@ -106,7 +111,7 @@ export function Environment({ names, image }: { names: string[]; image?: string 
   return (
     <Section title="Environment">
       <Row label="Workspace">
-        <code className="text-xs">{image ?? "This machine"}</code>
+        <code className="text-xs break-all">{image ?? "This machine"}</code>
       </Row>
       <Row label="Local values" description={names.length ? "Only names are shown." : "No local values"}>
         {names.length > 0 && (
@@ -125,5 +130,31 @@ export function Environment({ names, image }: { names: string[]; image?: string 
         </ul>
       )}
     </Section>
+  );
+}
+
+export function TestCommands({ tests }: { tests: Command[] }) {
+  return (
+    <div className="divide-y">
+      {tests.length ? (
+        tests.map((test) => (
+          <Row
+            key={test.name}
+            label={test.name}
+            description={[test.dir ?? "Repository root", test.timeout, test.uses?.length ? "Uses " + test.uses.join(", ") : ""]
+              .filter(Boolean)
+              .join(" · ")}
+          >
+            <code className="rounded-md bg-muted px-2 py-1 text-xs break-all">{test.command}</code>
+          </Row>
+        ))
+      ) : (
+        <Empty>
+          <EmptyHeader>
+            <EmptyTitle>No tests configured</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      )}
+    </div>
   );
 }

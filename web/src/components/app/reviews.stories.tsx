@@ -12,4 +12,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 export const QueueByStatus: Story = {};
 export const Collapsed: Story = { args: { collapsed: true } };
+export const MultipleRepositories: Story = {
+  args: { trees: ["server", "web-console"].map((repo) => ({ ...rows[0], repo, repoId: repo, checkoutId: repo, title: rows[0].branch })) },
+};
 export const Empty: Story = { args: { trees: [] } };

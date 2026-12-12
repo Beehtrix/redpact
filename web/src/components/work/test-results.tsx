@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { useResource, type Read } from "../app/resource";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import type { Run } from "@/api/generated/evidence";
@@ -42,7 +44,7 @@ function Outcome({ test }: { test: Test }) {
   }
   if (test.result === "passed") {
     return (
-      <Badge variant="secondary">
+      <Badge variant="success">
         <CircleCheck aria-hidden="true" />
         Passed
       </Badge>
@@ -64,8 +66,59 @@ function Outcome({ test }: { test: Test }) {
   );
 }
 
+function TestLog({ read, runId, name }: { read: Read; runId: string; name: string }) {
+  const [show, setShow] = useState(false);
+  const log = useResource<string>(read, show ? "runs/" + encodeURIComponent(runId) + "/logs/" + encodeURIComponent(name) : "", 0);
+  return (
+    <>
+      <Button variant="outline" size="sm" className="self-start" aria-expanded={show} onClick={() => setShow(!show)}>
+        {show ? "Hide log" : "View log"}
+      </Button>
+      {show &&
+        (log.loading ? (
+          <p role="status">Loading log…</p>
+        ) : log.failed || typeof log.data !== "string" ? (
+          <p role="alert">Couldn’t load log.</p>
+        ) : (
+          <pre tabIndex={0} className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">
+            {log.data || "Empty log"}
+          </pre>
+        ))}
+    </>
+  );
+}
+
+type RunSummary = Pick<Run, "status" | "result" | "startedAt" | "scope" | "base">;
+function describe(run: RunSummary) {
+  const scope =
+    run.scope === "full" ? "Full run" : run.scope === "change" ? "Changed tests" : run.scope === "named" ? "Selected tests" : "Run";
+  const date = run.startedAt
+    ? new Date(run.startedAt).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+    : null;
+  return [date, scope, run.result ?? run.status].filter(Boolean).join(" · ");
+}
+
+function RunChoice({ id, read, current, onPick }: { id: string; read?: Read; current?: string; onPick: (id: string) => void }) {
+  const info = useResource<RunSummary>(read ?? emptyRead, read ? "runs/" + encodeURIComponent(id) : "", 0);
+  return (
+    <Button
+      variant={id === current ? "secondary" : "ghost"}
+      title={id}
+      aria-pressed={id === current}
+      size="sm"
+      className="h-auto max-w-full whitespace-normal wrap-anywhere"
+      onClick={() => onPick(id)}
+    >
+      {info.data?.status ? describe(info.data) : id}
+    </Button>
+  );
+}
+async function emptyRead() {
+  return null;
+}
+
 /** Show recorded outcomes and base comparisons independently of the merge verdict. */
-export function TestResults({ tests, base }: { tests: Test[]; base?: string }) {
+export function TestResults({ tests, base, read, runId }: { tests: Test[]; base?: string; read?: Read; runId?: string }) {
   if (!tests.length) {
     return (
       <Empty>
@@ -85,6 +138,9 @@ export function TestResults({ tests, base }: { tests: Test[]; base?: string }) {
               {test.durationMs !== undefined && (
                 <span className="text-xs text-muted-foreground tabular-nums">{(test.durationMs / 1000).toFixed(2)} s</span>
               )}
+              <span className="text-xs text-muted-foreground">
+                <Comparison test={test} base={base || "the base branch"} />
+              </span>
               <Outcome test={test} />
             </span>
           </AccordionTrigger>
@@ -93,13 +149,21 @@ export function TestResults({ tests, base }: { tests: Test[]; base?: string }) {
               <code className="wrap-anywhere">{test.command}</code>
               <div className="flex flex-wrap gap-3 wrap-anywhere text-muted-foreground">
                 {test.exitCode !== undefined && <span>Exit code {test.exitCode}</span>}
-                <Comparison test={test} base={base || "the base branch"} />
+
                 {test.base && test.state !== "new_failure" && test.state !== "broken_on_base" && (
                   <span>
                     {base || "Base branch"} · {test.base.result}
                   </span>
                 )}
               </div>
+              {test.detail && <p className="wrap-anywhere">{test.detail}</p>}
+              {test.cases?.map((item, i) => (
+                <div key={i} className="border-l-2 border-destructive pl-3 wrap-anywhere">
+                  <p className="font-medium">{[item.suite, item.name].filter(Boolean).join(" / ")}</p>
+                  {item.message && <p className="mt-1 font-mono text-xs whitespace-pre-wrap">{item.message}</p>}
+                </div>
+              ))}
+              {read && runId && <TestLog read={read} runId={runId} name={test.name} />}
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -109,6 +173,7 @@ export function TestResults({ tests, base }: { tests: Test[]; base?: string }) {
 }
 
 export function WorktreeTests({
+  read,
   branch,
   base,
   run,
@@ -124,9 +189,10 @@ export function WorktreeTests({
   busy,
   onRun,
 }: {
+  read?: Read;
   branch: string;
   base?: string;
-  run: { data?: Pick<Run, "status" | "tests">; loading: boolean; failed?: boolean };
+  run: { data?: RunSummary & Pick<Run, "tests">; loading: boolean; failed?: boolean };
   tests: Pick<Test, "name" | "command">[];
   commandsLoading?: boolean;
   commandsFailed?: boolean;
@@ -145,26 +211,25 @@ export function WorktreeTests({
         <div className="mr-auto">
           <h1 className="text-xl font-semibold tracking-tight">Tests</h1>
           <p className="mt-1 text-xs text-muted-foreground">
-            {run.data ? run.data.status : tests.length + " configured"} · {branch}
+            {run.data ? describe(run.data) : tests.length + " configured"} · {branch}
           </p>
         </div>
         <Button variant="ghost" size="sm" aria-expanded={history} onClick={() => onHistory(!history)}>
           Run history
         </Button>
-        <Button variant="outline" size="sm" disabled={busy || running} onClick={onRun}>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={busy || running || commandsLoading || commandsFailed || !tests.length}
+          onClick={onRun}
+        >
           {running ? "Running…" : "Run all tests"}
         </Button>
       </div>
       {history && (
         <section className="mb-5 flex flex-wrap items-center gap-2 border-y py-2">
           <h2 className="font-semibold">Recent runs</h2>
-          {ids.length
-            ? ids.map((id) => (
-                <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => onPick(id)}>
-                  {id}
-                </Button>
-              ))
-            : "No runs yet"}
+          {ids.length ? ids.map((id) => <RunChoice key={id} id={id} read={read} current={current} onPick={onPick} />) : "No runs yet"}
         </section>
       )}
       <div className="border-y py-2">
@@ -173,7 +238,7 @@ export function WorktreeTests({
         ) : run.failed ? (
           "Couldn’t load results."
         ) : run.data ? (
-          <TestResults tests={run.data.tests ?? []} base={base} />
+          <TestResults key={current} tests={run.data.tests ?? []} base={run.data.base?.branch ?? base} read={read} runId={current} />
         ) : commandsFailed ? (
           "Couldn’t load tests."
         ) : tests.length ? (

@@ -262,3 +262,102 @@ it("keeps report evidence, file progress and test actions in their respective vi
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   expect(screen.getByRole("button", { name: "Summarize changes" })).toBeDefined();
 });
+
+it("shows the project and opens repository pages without a shortcut", async () => {
+  render(<Dashboard />);
+  await screen.findByRole("button", { name: "fix/cache" });
+  expect(screen.getByRole("button", { name: /Switch project/ }).textContent).toContain("Redpact");
+  fireEvent.click(screen.getByRole("button", { name: "Git Graph" }));
+  expect(await screen.findByRole("list", { name: "Git graph" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Infrastructure" }));
+  expect(screen.getByRole("heading", { name: "Infrastructure" })).toBeDefined();
+});
+
+it("opens a linked run on the exact checkout, including another project", async () => {
+  const read = async (path: string) =>
+    (
+      {
+        projects: ["first", "second"].map((id) => ({ id, name: id, repos: [{ id, name: id, known: true }] })),
+        "projects/first/inbox": { rows: [] },
+        "projects/second/inbox": {
+          rows: [{ checkoutId: "target", branch: "feat/linked", repoId: "second", repo: "second", group: "in_progress" }],
+        },
+        "runs/previous": {
+          id: "previous",
+          checkoutId: "target",
+          status: "finished",
+          tests: [{ name: "Linked test", status: "finished", result: "passed" }],
+        },
+        "checkouts/target": { id: "target", projectId: "second", repoId: "second" },
+      } as Record<string, unknown>
+    )[path] ?? [];
+  window.history.replaceState(null, "", "#/runs/previous");
+  try {
+    render(<Dashboard read={read} />);
+    expect(await screen.findByText("Linked test")).toBeDefined();
+    expect(screen.getByRole("tab", { name: "Tests", selected: true })).toBeDefined();
+    expect(screen.getByRole("button", { name: /Switch project/ }).textContent).toContain("second");
+  } finally {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+});
+
+it("distinguishes equal branch names across repositories in visible text", async () => {
+  const { QueueByStatus } = composeStories(await import("./reviews.stories"));
+  const { rows } = await import("./review-examples");
+  render(
+    <QueueByStatus
+      trees={["server", "client"].map((repo) => ({ ...rows[0], checkoutId: repo, repo, repoId: repo, title: rows[0].branch }))}
+    />,
+  );
+  for (const repo of ["server", "client"]) {
+    expect(screen.getByRole("button", { name: repo + " / feat/run-history" }).textContent).toContain(repo);
+  }
+});
+it("does not silently switch to the first worktree when a run link is missing", async () => {
+  window.history.replaceState(null, "", "#/runs/unknown");
+  try {
+    render(<Dashboard />);
+    expect((await screen.findByRole("alert")).textContent).toContain("run");
+    expect(screen.queryByRole("button", { name: "Merge" })).toBeNull();
+  } finally {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+});
+
+it("shows a single verdict and keeps the primary report actions together", async () => {
+  render(<Dashboard />);
+  await screen.findByText(/Work report · v3/);
+  expect(screen.getAllByText("Ready")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Request changes" })).toBeDefined();
+});
+
+it("does not show a zero file count or a dead filter before connecting a project", async () => {
+  const { unmount } = render(<NoProjects />);
+  await screen.findByText("No projects yet");
+  expect(screen.queryByRole("button", { name: "Filter worktrees" })).toBeNull();
+  unmount();
+  render(<Dashboard initialCheckout="cache" />);
+  await screen.findByText("No report yet");
+  expect(screen.queryByText("0 files")).toBeNull();
+});
+
+it("distinguishes files sharing a basename before opening their diff", async () => {
+  const paths = ["packages/workspace/components/billing/index.ts", "packages/workspace/components/profile/index.ts"];
+  render(
+    <Dashboard
+      read={async (path, signal) => {
+        if (path === "projects/0/inbox") {
+          const { rows } = await import("./review-examples");
+          return { rows: [{ ...rows[0], files: paths.map((name) => ({ path: name, insertions: 1, deletions: 0 })) }] };
+        }
+        return stories.Default.args!.read!(path, signal);
+      }}
+    />,
+  );
+  await screen.findByText("Files changed");
+  for (const path of paths) {
+    const row = screen.getByTitle(path);
+    expect(row.textContent).toContain(path.split("/").slice(-2).join("/"));
+  }
+});

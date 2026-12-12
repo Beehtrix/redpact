@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { StackService } from "@/api/generated/checkout";
 import { Database, Network, Server } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
@@ -38,19 +39,20 @@ export function Services({ services, offline = false, onRetry }: { services: Ser
                 ) : (
                   <Server className="size-4 text-muted-foreground" />
                 )}
-                <span className="flex-1 text-left">{service.name}</span>
+                <span className="min-w-0 flex-1 text-left break-all">{service.name}</span>
                 <Badge variant="outline">
+                  {service.state === "starting" && <Spinner aria-hidden="true" />}
                   <span className={service.state === "ready" ? "text-success" : "text-muted-foreground"}>
                     {{ ready: "Ready", starting: "Starting", down: "Down" }[service.state]}
                   </span>
                 </Badge>
               </AccordionTrigger>
               <AccordionContent>
-                <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 px-7 py-2 text-xs">
+                <dl className="grid grid-cols-[auto_minmax(0,1fr)] break-words gap-x-6 gap-y-2 px-7 py-2 text-xs">
                   <dt className="text-muted-foreground">{service.image ? "Image" : "Repository"}</dt>
-                  <dd className="font-mono">{service.image ?? service.repo}</dd>
+                  <dd className="font-mono break-all">{service.image ?? service.repo}</dd>
                   <dt className="text-muted-foreground">Dependencies</dt>
-                  <dd>{service.uses.join(", ") || "None"}</dd>
+                  <dd>{service.uses?.join(", ") || "None"}</dd>
                   {service.detail && (
                     <>
                       <dt className="text-muted-foreground">Status</dt>

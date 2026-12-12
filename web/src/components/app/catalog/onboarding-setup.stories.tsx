@@ -16,3 +16,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {};
 export const ExistingSettings: Story = { args: { existing: true } };
 export const Passing: Story = { args: { tests: [{ name: "unit", command: "go test ./...", result: "passed", exitCode: 0, logTail: "" }] } };
+
+export const Broken: Story = {
+  args: { tests: [{ name: "web", command: "npm run check", result: "runner_failed", exitCode: 127, logTail: "npm not found" }] },
+};

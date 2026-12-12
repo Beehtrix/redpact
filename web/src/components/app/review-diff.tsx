@@ -121,9 +121,9 @@ export function ReviewDiff({
         </div>
       </div>
       <div className="flex items-center gap-3 border-b bg-card px-4 py-1 text-xs text-muted-foreground">
-        <Progress aria-label="File review progress" className="max-w-20" value={(complete / total) * 100} />
+        {!changes.data.truncated && <Progress aria-label="File review progress" className="max-w-20" value={(complete / total) * 100} />}
         <span>
-          {complete} of {total} reviewed
+          {complete} of {total} {changes.data.truncated ? "loaded files reviewed" : "reviewed"}
         </span>
         <Button variant="ghost" size="xs" className="ml-auto" aria-pressed={hideReviewed} onClick={() => setHideReviewed(!hideReviewed)}>
           {hideReviewed ? "Show reviewed" : "Hide reviewed"}
@@ -154,8 +154,8 @@ export function ReviewDiff({
                     <Icon className="size-3.5 shrink-0 text-muted-foreground" />
                     <span className="min-w-0 text-left">
                       <span className="block truncate font-medium">{name}</span>
-                      <span className="block truncate text-[11px] text-muted-foreground">
-                        {file.path.slice(0, file.path.lastIndexOf("/") + 1)}
+                      <span dir="rtl" className="block truncate text-left text-xs text-muted-foreground">
+                        <bdi dir="ltr">{file.path.slice(0, file.path.lastIndexOf("/") + 1)}</bdi>
                       </span>
                     </span>
                   </button>

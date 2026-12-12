@@ -7,7 +7,7 @@ const meta = {
   args: {
     repositories: {
       redpact: [
-        { name: "unit", command: "go test ./..." },
+        { name: "unit", command: "go test ./...", timeout: "5m", uses: ["postgres"] },
         { name: "vet", command: "go vet ./..." },
       ],
       web: [{ name: "check", command: "npm run check" }],

@@ -33,3 +33,12 @@ it("requires explicit acceptance before applying a failed setup", () => {
   fireEvent.click(apply);
   expect(screen.getByText("Settings applied")).toBeDefined();
 });
+
+it("never applies settings when the test command could not run", () => {
+  const { Default } = composeStories(setup);
+  render(<Default tests={[{ name: "unit", command: "go test", result: "runner_failed", exitCode: 127, logTail: "go not found" }]} />);
+  fireEvent.click(screen.getByRole("button", { name: "Check settings" }));
+  expect(screen.queryByRole("checkbox", { name: "Keep failed test" })).toBeNull();
+  expect(screen.getByText("Couldn’t run")).toBeDefined();
+  expect(screen.getByRole("button", { name: "Apply settings" }).hasAttribute("disabled")).toBe(true);
+});

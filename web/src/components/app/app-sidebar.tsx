@@ -14,12 +14,17 @@ import {
 import { Input } from "@/components/ui/input";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 
-import { Switch } from "@/components/ui/switch";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { ProjectSettings } from "./project-tools";
+import type { Read, Write } from "./resource";
 import { Sidebar, SidebarContent, useSidebar } from "@/components/ui/sidebar";
-import { label, pageNames, type Navigation, type Workspace, type Tree } from "./navigation";
+import { label, pages, pageNames, type Navigation, type Workspace, type Tree } from "./navigation";
+
+const previewRead: Read = async () => ({ tests: [] });
 
 type Props = Navigation & {
+  read?: Read;
+  write?: Write;
+  onConnected?: (projectId: string) => void;
   loading: boolean;
   projects: Workspace[];
   project?: Workspace;
@@ -28,7 +33,21 @@ type Props = Navigation & {
   onDark: (value: boolean) => void;
 };
 
-export function AppSidebar({ tree, loading, projects, project, onProject, trees, navigate, dark, onDark }: Props) {
+export function AppSidebar({
+  page,
+  read,
+  write,
+  onConnected,
+  tree,
+  loading,
+  projects,
+  project,
+  onProject,
+  trees,
+  navigate,
+  dark,
+  onDark,
+}: Props) {
   const [panel, setPanel] = useState<"Search" | "Settings" | null>(null);
   const [query, setQuery] = useState("");
   const search = useCallback(() => {
@@ -67,16 +86,16 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
     <>
       <Sidebar>
         <div className="flex h-11 shrink-0 items-center gap-1 px-3">
-          <h2 aria-label="Worktrees" className="mr-auto">
+          <div className="mr-auto min-w-0">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
                   disabled={!projects.length}
                   aria-label={"Switch project, " + (project?.name ?? "No project")}
-                  className="px-2 text-sm font-medium"
+                  className="max-w-full px-2 text-sm font-semibold"
                 >
-                  Worktrees
+                  <span className="truncate">{project?.name ?? "Redpact"}</span>
                   <ChevronDown className="ml-auto text-muted-foreground" aria-hidden="true" data-icon="inline-end" />
                 </Button>
               </DropdownMenuTrigger>
@@ -96,7 +115,7 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
-          </h2>
+          </div>
           <Button size="icon-sm" aria-label="Settings" variant="ghost" onClick={() => setPanel("Settings")}>
             <SlidersHorizontal />
           </Button>
@@ -104,8 +123,29 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
             <Search />
           </Button>
         </div>
-        <SidebarContent className="px-3 pt-2">
-          {loading && !trees.length ? (
+        <SidebarContent className="gap-3 px-3 pt-1">
+          {project && (
+            <nav aria-label="Project pages" className="flex flex-col gap-0.5 border-b pb-3">
+              {(["Git Graph", "Infrastructure"] as const).map((name) => {
+                const Icon = pages[name];
+                return (
+                  <Button
+                    key={name}
+                    variant="ghost"
+                    size="sm"
+                    className="w-full justify-start gap-2 px-2 aria-current:bg-foreground/8"
+                    aria-current={page === name ? "page" : undefined}
+                    onClick={() => select(name)}
+                  >
+                    <Icon className="text-muted-foreground" />
+                    {name}
+                  </Button>
+                );
+              })}
+            </nav>
+          )}
+          <h2 className="px-2 text-xs font-medium text-muted-foreground">Worktrees</h2>
+          {!project && !loading ? null : loading && !trees.length ? (
             <p>Loading worktrees…</p>
           ) : (
             <Reviews key={project?.id} trees={trees} selected={tree} select={(t) => select("Work", t)} />
@@ -120,16 +160,32 @@ export function AppSidebar({ tree, loading, projects, project, onProject, trees,
           }
         }}
       >
-        <DialogContent>
+        <DialogContent className={panel === "Settings" ? "max-h-[85dvh] overflow-auto sm:max-w-[38rem]" : undefined}>
           <DialogHeader>
             <DialogTitle>{panel}</DialogTitle>
-            <DialogDescription className="sr-only">{panel === "Search" ? "Pages and worktrees" : "Appearance"}</DialogDescription>
+            <DialogDescription className="sr-only">
+              {panel === "Search" ? "Pages and worktrees" : "Appearance, repositories and tests"}
+            </DialogDescription>
           </DialogHeader>
           {panel === "Settings" ? (
-            <Field orientation="horizontal">
-              <FieldLabel htmlFor="appearance">Dark mode</FieldLabel>
-              <Switch id="appearance" checked={dark} onCheckedChange={onDark} />
-            </Field>
+            <ProjectSettings
+              key={project?.id}
+              project={project}
+              trees={trees}
+              read={read ?? previewRead}
+              write={write}
+              dark={dark}
+              onDark={onDark}
+              onConnected={
+                onConnected
+                  ? (id) => {
+                      setPanel(null);
+                      setOpenMobile(false);
+                      onConnected(id);
+                    }
+                  : undefined
+              }
+            />
           ) : (
             <>
               {panel === "Search" && (

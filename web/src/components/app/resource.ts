@@ -3,9 +3,9 @@ export type Read = (path: string, signal: AbortSignal) => Promise<unknown>;
 export async function readApi(path: string, signal: AbortSignal) {
   const response = await fetch("/api/v1/" + path, { signal });
   if (!response.ok) {
-    throw new Error("Request failed");
+    throw Object.assign(new Error("Request failed"), { status: response.status });
   }
-  return response.json();
+  return response.headers.get("content-type")?.startsWith("text/plain") ? response.text() : response.json();
 }
 
 export function useResource<T>(read: Read, path: string, revision: number) {
@@ -44,7 +44,7 @@ export async function writeApi(path: string, body?: object) {
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error("Request failed");
+    throw Object.assign(new Error("Request failed"), { status: response.status });
   }
   return response.json();
 }

@@ -1,5 +1,5 @@
 // Reviews split view adapted from github.com/ln-dev7/circle (MIT, licenses/circle.txt).
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { WorktreeHeader } from "./worktree-header";
 import { ReviewToolbar } from "./review-toolbar";
 import { ReviewOverview } from "./review-overview";
@@ -7,28 +7,35 @@ import { ReviewDiff } from "./review-diff";
 import type { View } from "@/api/generated/report";
 import type { Listing } from "@/api/generated/config";
 import type { Changes } from "@/api/generated/git";
-import type { Checkout, Run } from "@/api/generated/evidence";
+import type { Checkout, Delivery, Run } from "@/api/generated/evidence";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 
 import { WorktreeTests } from "@/components/work/test-results";
 import { label, type Tree } from "./navigation";
-import { ChatPanel } from "./chat-panel";
+import { deliveryStatus, mergeBlocker } from "./delivery-status";
+import { ChatPanel, type createChatStore } from "./chat-panel";
 import { useResource, type Read, type Write } from "./resource";
 
 export function ReviewDetail({
+  initialRunId,
+  chatStore,
+  onRefresh,
   warning,
   tree,
   read,
   write,
   onRemoved,
 }: {
+  initialRunId?: string;
+  chatStore?: ReturnType<typeof createChatStore>;
+  onRefresh?: () => void;
   warning: boolean;
   tree: Tree;
   read: Read;
   write: Write;
   onRemoved: () => void;
 }) {
-  const [tab, setTab] = useState("Report");
+  const [tab, setTab] = useState(initialRunId ? "Tests" : "Report");
 
   const [file, setFile] = useState("");
   const [chat, setChat] = useState(false);
@@ -37,14 +44,17 @@ export function ReviewDetail({
   const [revision, setRevision] = useState(0);
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
-  const [merging, setMerging] = useState(false);
+  const [accepted, setAccepted] = useState<{ delivery: Delivery; previous?: View }>();
+  const [previousRun, setPreviousRun] = useState<string | null>();
+  const [viewingVersion, setViewingVersion] = useState<number>();
   const path = "checkouts/" + encodeURIComponent(tree.checkoutId);
-  const report = useResource<View>(read, tree.report ? "reports/" + encodeURIComponent(tree.report.id) : "", 0);
+  const checkout = useResource<Checkout>(read, path, revision);
+  const ref = checkout.data?.report === undefined ? tree.report : checkout.data.report;
+  const report = useResource<View>(read, ref ? "reports/" + encodeURIComponent(ref.id) : "", revision);
   const view = report.data;
-  const checkout = useResource<Checkout>(read, path, 0);
   const commands = useResource<Listing>(read, "repos/" + encodeURIComponent(tree.repoId) + "/tests", 0);
   const [review, setReview] = useState<{ changedAt?: string; paths: Set<string> }>({ paths: new Set() });
-  const changes = useResource<Changes>(read, tab === "Diff" ? path + "/changes" : "", 0);
+  const changes = useResource<Changes>(read, tab === "Diff" ? path + "/changes" : "", view?.version ?? 0);
   const changedAt = changes.data?.changedAt;
   const reviewed = review.changedAt === changedAt ? review.paths : new Set<string>();
   function markReviewed(pathname: string, checked: boolean) {
@@ -58,25 +68,53 @@ export function ReviewDetail({
   }
   const ids = [
     ...new Set(
-      [...started, tree.run?.id, checkout.data?.lastRunId, checkout.data?.lastFullRunId, view?.facts.runId].filter(
-        (id): id is string => !!id,
-      ),
+      [
+        checkout.data?.lastRunId === previousRun ? started[0] : undefined,
+        checkout.data?.lastRunId,
+        ...started,
+        tree.run?.id,
+        checkout.data?.lastFullRunId,
+        view?.facts.runId,
+        initialRunId,
+      ].filter((id): id is string => !!id),
     ),
   ];
-  const [picked, setPicked] = useState("");
+  const [picked, setPicked] = useState(initialRunId ?? "");
   const current = picked || ids[0];
   const latest = useResource<Run>(read, ids[0] ? "runs/" + encodeURIComponent(ids[0]) : "", revision);
-  const past = useResource<Run>(read, current && current !== ids[0] ? "runs/" + encodeURIComponent(current) : "", 0);
+  const past = useResource<Run>(read, current && current !== ids[0] ? "runs/" + encodeURIComponent(current) : "", revision);
   const run = current === ids[0] ? latest : past;
-  const verdict = started.length ? latest.data?.verdict : tree.verdict;
+  const verdict = view?.facts.verdict ?? checkout.data?.verdict ?? tree.verdict;
   const running = latest.data?.status === "running" || latest.data?.status === "queued";
+  const recorded = view?.delivery ?? checkout.data?.delivery;
+  const delivery = accepted && (view === accepted.previous || !recorded?.state) ? accepted.delivery : recorded;
+  const { label: status, mode } = deliveryStatus(view, delivery);
+  const merging = mode === "pending";
+  const retry = mode === "retry";
+  const settled = mode === "settled";
+  const waiting = checkout.loading || report.loading || latest.loading || past.loading;
+  const failed = report.failed || checkout.failed || latest.failed;
+  const wasActive = useRef(false);
   useEffect(() => {
-    if (!running) {
+    if (waiting) {
       return;
     }
-    const timer = setInterval(() => setRevision((n) => n + 1), 2000);
-    return () => clearInterval(timer);
-  }, [running]);
+    if (!failed && wasActive.current && !running && !merging) {
+      wasActive.current = false;
+      onRefresh?.();
+    }
+  }, [waiting, failed, running, merging, onRefresh]);
+  useEffect(() => {
+    function refresh() {
+      setRevision((n) => n + 1);
+    }
+    window.addEventListener("focus", refresh);
+    const timer = waiting ? undefined : window.setTimeout(refresh, running || merging || run.data?.status === "running" ? 2000 : 15000);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.clearTimeout(timer);
+    };
+  }, [waiting, running, merging, run.data?.status]);
   async function act(action: () => Promise<unknown>, success: string) {
     setBusy(true);
     setNotice("");
@@ -90,17 +128,16 @@ export function ReviewDetail({
     }
   }
   const base = view?.facts.base ?? tree.base;
-  const ready =
-    view?.state === "review" &&
-    view.summary &&
-    !view.summary.stale &&
-    (started.length ? latest.data?.status === "finished" : view.facts.verdict?.state === "ready") &&
-    verdict?.state === "ready" &&
-    base &&
-    !merging &&
-    !running &&
-    !latest.loading &&
-    !checkout.loading;
+  const reason =
+    viewingVersion !== undefined && viewingVersion !== view?.version
+      ? "Select the latest report to merge."
+      : failed
+        ? "Couldn’t refresh the worktree."
+        : settled || merging || (!view && report.loading)
+          ? ""
+          : mergeBlocker(view, verdict?.state, base, tree.branch, running);
+  const ready = !reason && !waiting && !settled && !merging && (view?.state === "review" || retry);
+  const agentDisabled = !view?.summary && !report.loading;
   const tests = commands.data?.tests ?? [];
   const title =
     view?.summary && view.summary.format !== "html"
@@ -116,6 +153,9 @@ export function ReviewDetail({
       const result = (await write(path + "/runs", { scope: "full" })) as Run;
       const id = result.id;
       if (id) {
+        wasActive.current = true;
+        setPreviousRun(checkout.data?.lastRunId);
+        setRevision((n) => n + 1);
         setStarted((prev) => [id, ...prev]);
         setPicked("");
         setHistory(false);
@@ -143,7 +183,20 @@ export function ReviewDetail({
         files={view?.facts.files}
         busy={busy}
         running={running}
-        status={merging ? "Merging…" : running ? "Tests running" : undefined}
+        base={base}
+        runDisabled={!tests.length || commands.loading || !!commands.failed || !!commands.data?.error || merging}
+        status={
+          failed
+            ? "Unavailable"
+            : status ||
+              (running
+                ? "Tests running"
+                : view?.summary?.stale
+                  ? "Stale"
+                  : verdict?.state
+                    ? verdict.state[0].toUpperCase() + verdict.state.slice(1)
+                    : undefined)
+        }
         canRemove={!ids.length && !checkout.loading && !checkout.failed}
         runAll={runAll}
         onHistory={() => {
@@ -160,7 +213,13 @@ export function ReviewDetail({
         }
       />
       {warning && <p role="status">Some worktrees couldn’t be loaded.</p>}
-      {notice && (
+      {retry && (
+        <p role="alert" className="bg-danger-surface px-3 py-2 text-sm text-destructive wrap-anywhere">
+          {delivery?.detail || delivery?.reason?.replaceAll("_", " ") || "Couldn’t merge this branch."}
+          {!!delivery?.conflicts?.length && " · " + delivery.conflicts.join(", ")}
+        </p>
+      )}
+      {notice && !(notice === "Merge requested." && (settled || retry)) && (
         <p role="status" className="bg-accent px-7 py-2 text-sm text-accent-foreground">
           {notice}
         </p>
@@ -179,13 +238,18 @@ export function ReviewDetail({
           base={base}
           disabled={!ready || busy}
           merging={merging}
+          retry={retry}
+          reason={reason}
+          agentDisabled={agentDisabled}
           chat={chat}
           onAgent={() => setChat(!chat)}
           onMerge={() => {
             if (view && ready) {
               void act(async () => {
-                await write(path + ":deliver", { version: view.version, how: "merge", into: base });
-                setMerging(true);
+                const next = (await write(path + ":deliver", { version: view.version, how: "merge", into: base })) as Delivery;
+                wasActive.current = true;
+                setAccepted({ delivery: next, previous: view });
+                setRevision((n) => n + 1);
               }, "Merge requested.");
             }
           }}
@@ -193,11 +257,22 @@ export function ReviewDetail({
         <div className="relative flex min-h-0 flex-1">
           <TabsContent value="Report" className="@container min-w-0 overflow-auto">
             <ReviewOverview
-              tree={tree}
+              onVersionChange={setViewingVersion}
+              selectedVersion={viewingVersion}
+              read={read}
+              onRequestChanges={
+                view?.id
+                  ? async (body) => {
+                      await write("reports/" + encodeURIComponent(view.id) + "/changeRequests", { body });
+                      setRevision((n) => n + 1);
+                      onRefresh?.();
+                    }
+                  : undefined
+              }
+              tree={{ ...tree, report: ref }}
               view={view}
               title={hasTitle ? title : ""}
               base={base ?? ""}
-              status={verdict?.state ?? null}
               tests={run.data?.tests?.length ?? tests.length}
               open={open}
               loading={report.loading}
@@ -216,9 +291,10 @@ export function ReviewDetail({
           </TabsContent>
           <TabsContent value="Tests" className="min-w-0 overflow-auto">
             <WorktreeTests
+              read={read}
               branch={label(tree)}
               base={base}
-              run={run}
+              run={{ ...run, loading: run.loading && !run.data }}
               tests={tests}
               commandsLoading={commands.loading}
               commandsFailed={!!(commands.failed || commands.data?.error)}
@@ -228,12 +304,20 @@ export function ReviewDetail({
               current={current}
               onPick={setPicked}
               running={running}
-              busy={busy}
+              busy={busy || merging}
               onRun={runAll}
             />
           </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
-            <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />
+            <ChatPanel
+              disabled={!view?.summary}
+              chatStore={chatStore}
+              read={read}
+              write={write}
+              path={path}
+              onClose={() => setChat(false)}
+              onSent={() => setRevision((n) => n + 1)}
+            />
           </div>
         </div>
       </Tabs>

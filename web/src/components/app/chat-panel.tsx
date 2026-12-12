@@ -1,46 +1,78 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { ArrowUp, X, MessagesSquare } from "lucide-react";
 import type { AgentRecord, AgentItem } from "@/api/generated/evidence";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useResource, type Read, type Write } from "./resource";
 
+type Conversation = {
+  draft: string;
+  messages: AgentRecord[];
+  busy: boolean;
+  error: boolean;
+};
+
+const empty: Conversation = { draft: "", messages: [], busy: false, error: false };
+
+// Scope conversations to one mounted app. Replies may arrive while another checkout is open.
+export function createChatStore() {
+  const chats = new Map<string, Conversation>();
+  const listeners = new Set<() => void>();
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    get(path: string) {
+      return chats.get(path) ?? empty;
+    },
+    update(path: string, patch: Partial<Conversation>) {
+      chats.set(path, { ...(chats.get(path) ?? empty), ...patch });
+      listeners.forEach((notify) => notify());
+    },
+  };
+}
+
 export function ChatPanel({
+  chatStore,
+  disabled = false,
   read,
   write,
   path,
   onClose,
   onSent,
 }: {
+  disabled?: boolean;
+  chatStore?: ReturnType<typeof createChatStore>;
   read: Read;
   write: Write;
   path: string;
   onClose: () => void;
   onSent: () => void;
 }) {
-  const [draft, setDraft] = useState("");
-  const [messages, setMessages] = useState<AgentRecord[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(false);
+  const [local] = useState(createChatStore);
+  const store = chatStore ?? local;
+  const { draft, messages, busy, error } = useSyncExternalStore(store.subscribe, () => store.get(path));
+  function setDraft(value: string) {
+    store.update(path, { draft: value, error: false });
+  }
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
   const last = messages.at(-1);
   async function send() {
     const message = draft.trim();
-    if (!message || busy) {
+    if (!message || busy || disabled) {
       return;
     }
-    setBusy(true);
-    setError(false);
+    store.update(path, { busy: true, error: false });
     try {
       const record = (await write(path + "/questions", { message, session: last?.session ?? "" })) as AgentRecord;
-      setMessages((prev) => [...prev, { ...record, message }]);
-      setDraft("");
+      store.update(path, { messages: [...messages, { ...record, message }], draft: "", busy: false });
       onSent();
     } catch {
-      setError(true);
-    } finally {
-      setBusy(false);
+      store.update(path, { busy: false, error: true });
     }
   }
   useEffect(() => {
@@ -78,7 +110,7 @@ export function ChatPanel({
             ].map(([name, prompt]) => (
               <Button
                 key={name}
-                disabled={!!draft || busy}
+                disabled={!!draft || busy || disabled}
                 variant="outline"
                 className="w-full justify-start text-muted-foreground"
                 onClick={() => {
@@ -110,7 +142,7 @@ export function ChatPanel({
           ref={input}
           aria-label="Question"
           placeholder="Ask a question…"
-          disabled={busy}
+          disabled={busy || disabled}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -126,7 +158,7 @@ export function ChatPanel({
           className="absolute right-3 bottom-3"
           type="submit"
           aria-label="Send question"
-          disabled={busy || !draft.trim()}
+          disabled={busy || disabled || !draft.trim()}
         >
           <ArrowUp />
         </Button>

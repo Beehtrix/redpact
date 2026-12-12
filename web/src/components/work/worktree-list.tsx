@@ -6,7 +6,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/components/ui/empty";
 import { cn } from "@/lib/utils";
 
 const verdicts = {
-  ready: [CircleCheck, "Ready", "default"],
+  ready: [CircleCheck, "Ready", "success"],
   blocked: [CircleX, "Blocked", "destructive"],
   stale: [Clock3, "Stale", "secondary"],
   unverified: [CircleHelp, "Unverified", "secondary"],
@@ -16,7 +16,7 @@ const verdicts = {
 export function VerdictBadge({ state }: { state: State | null }) {
   const [Icon, label, variant] = verdicts[state ?? "none"];
   return (
-    <Badge variant={variant} className={state === "ready" ? "bg-success/10 text-success" : undefined}>
+    <Badge variant={variant}>
       <Icon aria-hidden="true" />
       {label}
     </Badge>

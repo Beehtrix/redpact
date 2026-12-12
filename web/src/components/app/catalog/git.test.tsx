@@ -61,3 +61,13 @@ it("browses only changed files by folder and replaces the active diff", async ()
   expect(screen.getByText("test change")).toBeDefined();
   expect(screen.queryByText("old")).toBeNull();
 });
+
+it("links the file tree tab to one panel ID", async () => {
+  const { CommitDetail } = await import("../git-graph");
+  const { graph, read } = await import("./git-data");
+  render(<CommitDetail read={read} repoId={graph.repoId} commit={graph.commits[0]} initial="File tree" />);
+  const id = screen.getByRole("tab", { name: "File tree" }).getAttribute("aria-controls");
+  expect(id).not.toMatch(/\s/);
+  expect(screen.getByRole("tabpanel").id).toBe(id);
+  await screen.findByRole("navigation", { name: "Commit files" });
+});
