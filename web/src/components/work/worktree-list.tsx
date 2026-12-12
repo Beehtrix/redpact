@@ -16,7 +16,7 @@ const verdicts = {
 export function VerdictBadge({ state }: { state: State | null }) {
   const [Icon, label, variant] = verdicts[state ?? "none"];
   return (
-    <Badge variant={variant}>
+    <Badge variant={variant} className={state === "ready" ? "bg-success/10 text-success" : undefined}>
       <Icon aria-hidden="true" />
       {label}
     </Badge>

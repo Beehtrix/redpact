@@ -1,13 +1,16 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
 
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-weight-medium: 510;
+  --font-weight-semibold: 590;
+  --color-success: var(--success);
   --font-heading: var(--font-sans);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: "Inter Variable", sans-serif;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -51,36 +54,38 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* Cuelark Linear surfaces, adjusted for text contrast. See licenses/cuelark.txt. */
 /* Radix Colors 3.0.0, sRGB scales. See licenses/radix-colors.txt. */
 :root {
-  --background: #f9f9fb;
-  --foreground: #1c2024;
+  --background: #f9f8f9;
+  --foreground: #282a30;
   --card: #ffffff;
-  --card-foreground: #1c2024;
+  --card-foreground: #282a30;
   --popover: #ffffff;
-  --popover-foreground: #1c2024;
-  --primary: #3e63dd;
-  --primary-hover: #3358d4;
+  --popover-foreground: #282a30;
+  --primary: #5b67ce;
+  --primary-hover: #515dc3;
   --primary-foreground: #ffffff;
-  --secondary: #f0f0f3;
-  --secondary-foreground: #1c2024;
-  --muted: #f0f0f3;
-  --muted-foreground: #60646c;
-  --accent: #edf2fe;
-  --accent-foreground: #3a5bc7;
-  --destructive: #641723;
+  --secondary: #f1f0f2;
+  --secondary-foreground: #282a30;
+  --muted: #f1f0f2;
+  --muted-foreground: #676670;
+  --accent: #eeedef;
+  --accent-foreground: #282a30;
+  --success: #12734e;
+  --destructive: #b42c44;
   --danger-surface: #feebec;
   --danger-hover: #ffdbdc;
-  --border: #d9d9e0;
-  --input: #cdced6;
-  --ring: #3a5bc7;
+  --border: #e9e8ea;
+  --input: #dcdbdd;
+  --ring: #7170ff;
   --chart-1: #abbdf9;
   --chart-2: #8da4ef;
   --chart-3: #3e63dd;
   --chart-4: #3a5bc7;
   --chart-5: #1f2d5c;
   --radius: 0.375rem;
-  --sidebar: var(--card);
+  --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -91,33 +96,34 @@
 }
 
 .dark {
-  --background: #111113;
-  --foreground: #edeef0;
-  --card: #18191b;
-  --card-foreground: #edeef0;
-  --popover: #18191b;
-  --popover-foreground: #edeef0;
-  --primary: #9eb1ff;
-  --primary-hover: #d6e1ff;
-  --primary-foreground: #11131f;
-  --secondary: #212225;
-  --secondary-foreground: #edeef0;
-  --muted: #212225;
-  --muted-foreground: #b0b4ba;
-  --accent: #182449;
-  --accent-foreground: #9eb1ff;
-  --destructive: #ff9592;
+  --background: #08090a;
+  --foreground: #f7f8f8;
+  --card: #0f1011;
+  --card-foreground: #f7f8f8;
+  --popover: #141516;
+  --popover-foreground: #f7f8f8;
+  --primary: #a5acff;
+  --primary-hover: #bdc3ff;
+  --primary-foreground: #101128;
+  --secondary: #1c1c1f;
+  --secondary-foreground: #f7f8f8;
+  --muted: #1c1c1f;
+  --muted-foreground: #8a8f98;
+  --accent: #232326;
+  --accent-foreground: #f7f8f8;
+  --success: #59d6a5;
+  --destructive: #ff93a2;
   --danger-surface: #3b1219;
   --danger-hover: #500f1c;
-  --border: #363a3f;
-  --input: #43484e;
-  --ring: #9eb1ff;
+  --border: #23252a;
+  --input: #34343a;
+  --ring: #7170ff;
   --chart-1: #3a4f97;
   --chart-2: #435db1;
   --chart-3: #3e63dd;
   --chart-4: #9eb1ff;
   --chart-5: #d6e1ff;
-  --sidebar: var(--card);
+  --sidebar: var(--background);
   --sidebar-foreground: var(--foreground);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
@@ -136,5 +142,6 @@
   }
   html {
     @apply font-sans;
+    letter-spacing: -0.006em;
   }
 }

@@ -6,7 +6,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
-import { WorktreeList } from "@/components/work/worktree-list";
+import { ReviewInbox } from "./review-inbox";
 import { AppSidebar, MenuToggle } from "./app-sidebar";
 import { GitGraph } from "./git-graph";
 import { type Workspace, type Tree, type Navigation } from "./navigation";
@@ -18,7 +18,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   const [revision, setRevision] = useState(0);
   const [projectId, setProjectId] = useState("");
   const [repoId, setRepoId] = useState("");
-  const [page, setPage] = useState<Navigation["page"]>(initialCheckout ? "Work" : "Git Graph");
+  const [page, setPage] = useState<Navigation["page"]>(initialCheckout ? "Work" : "Inbox");
   const [checkout, setCheckout] = useState(initialCheckout);
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
   const projects = useResource<Workspace[]>(read, "projects", revision);
@@ -44,7 +44,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   function switchProject(id: string) {
     setProjectId(id);
     setRepoId("");
-    navigate("Git Graph");
+    navigate("Inbox");
   }
   const resources = [projects, inbox, graph];
   const loading = resources.some((r) => r.loading);
@@ -67,18 +67,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
       return <Spinner />;
     }
     if (page === "Inbox") {
-      return (
-        <WorktreeList
-          items={trees}
-          selectedId={null}
-          onSelect={(id) =>
-            navigate(
-              "Work",
-              trees.find((t) => t.checkoutId === id),
-            )
-          }
-        />
-      );
+      return <ReviewInbox key={project.id} trees={trees} select={(item) => navigate("Work", item)} />;
     }
 
     if (!repo) {
@@ -88,7 +77,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   }
   return (
     <TooltipProvider>
-      <SidebarProvider className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:14rem]!">
+      <SidebarProvider className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:15rem]!">
         <AppSidebar
           {...navigation}
           loading={projects.loading || inbox.loading}
@@ -111,15 +100,15 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
               read={read}
               write={write}
               onRemoved={() => {
-                navigate("Git Graph");
+                navigate("Inbox");
                 setRevision((n) => n + 1);
               }}
             />
           ) : (
             <div className="flex h-full flex-col">
-              <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-3 sm:px-6">
+              <header className="flex shrink-0 items-center gap-3 border-b bg-card px-4 py-2 sm:px-5">
                 <MenuToggle />
-                <h1 className="mr-auto text-base font-semibold tracking-tight">{page}</h1>
+                <h1 className="mr-auto text-sm font-semibold">{page}</h1>
                 {repo && repos.length > 1 && page === "Git Graph" && (
                   <Select
                     value={repo.id}
@@ -146,7 +135,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
                   <RefreshCw />
                 </Button>
               </header>
-              <div className="flex-1 overflow-auto px-4 py-5 text-sm sm:px-6">
+              <div className={page === "Inbox" ? "flex-1 overflow-auto text-sm" : "flex-1 overflow-auto px-4 py-5 text-sm sm:px-6"}>
                 {inbox.data?.warnings?.length ? (
                   <p role="status" className="mb-4 text-muted-foreground">
                     Some worktrees couldn’t be loaded.

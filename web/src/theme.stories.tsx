@@ -9,7 +9,7 @@ function Workspace() {
     <main className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-10">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">Redpact</h1>
-        <p className="text-sm text-muted-foreground">Radix Colors · Indigo &amp; Slate</p>
+        <p className="text-sm text-muted-foreground">Linear · Inter</p>
       </header>
       <section className="flex flex-col gap-3">
         <h2 className="text-sm font-medium">Worktree actions</h2>

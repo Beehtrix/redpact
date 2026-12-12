@@ -74,7 +74,12 @@ const data: Record<string, unknown> = {
     checkoutId: "history",
     state: "review",
     version: 3,
-    facts: { base: "main", files: { changed: 8, insertions: 146, deletions: 32 }, verdict: rows[0].verdict },
+    facts: {
+      base: "main",
+      commits: [graph.commits[0], graph.commits[2]],
+      files: { changed: 8, insertions: 146, deletions: 32 },
+      verdict: rows[0].verdict,
+    },
     summary: {
       format: "text",
       text: "Keep the selected run after refresh\n\nThe run list now remembers the selected test run when you refresh the page. Switching branches shows the latest run for that worktree.\n\nIf a saved run is no longer available, the list opens the most recent run instead.",
@@ -92,8 +97,12 @@ const data: Record<string, unknown> = {
         "web/src/run.tsx",
         "web/src/run.test.tsx",
       ][i],
-      old: ["const run = runs[0]"],
-      new: ["const run = selected ?? runs[0]"],
+      status: "modified",
+      old: i === 0 ? ["function selectRun(runs, selected) {", "const run = runs[0]", "return run", "}"] : ["selectRun(runs)"],
+      new:
+        i === 0
+          ? ["function selectRun(runs, selected) {", "const run = selected ?? runs[0]", "return run", "}"]
+          : ["selectRun(runs, saved)"],
     })),
   },
   "agents/demo/output": [{ kind: "text", text: "The selected run is now saved per worktree. Refreshing the page restores it." }],

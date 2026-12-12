@@ -65,7 +65,7 @@ it("clears checkout selection when switching projects", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "fix/cache" }));
   fireEvent.keyDown(screen.getByRole("button", { name: /Switch project/ }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Web console" }));
-  expect(await screen.findByText("No commits yet")).toBeDefined();
+  expect(await within(screen.getByRole("main")).findByText("No worktrees")).toBeDefined();
   expect(screen.queryByRole("button", { name: "fix/cache" })).toBeNull();
 });
 
@@ -146,4 +146,27 @@ it("organizes review facts and configured tests for quick scanning", async () =>
   expect(screen.getByText("8 files")).toBeDefined();
   fireEvent.mouseDown(screen.getByRole("tab", { name: /Tests/ }));
   expect(await screen.findByRole("columnheader", { name: "Command" })).toBeDefined();
+});
+
+it("opens a filtered review and goes from the report to an inline diff", async () => {
+  render(<Dashboard />);
+  const queue = within(await screen.findByRole("region", { name: "Review inbox" }));
+  fireEvent.change(queue.getByRole("searchbox"), { target: { value: "history" } });
+  expect(queue.queryByText("fix/cache")).toBeNull();
+  fireEvent.click(queue.getByText("feat/run-history"));
+  expect(await screen.findByRole("heading", { name: "Keep the selected run after refresh" })).toBeDefined();
+  expect(screen.getByRole("list", { name: "Commit history" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "View changes" }));
+  expect(await screen.findByText("web/src/run-list.tsx")).toBeDefined();
+  expect(screen.getByText("const run = selected ?? runs[0]").closest("ins")).not.toBeNull();
+  expect(screen.getByText("const run = runs[0]").closest("del")).not.toBeNull();
+});
+
+it("filters open and completed reviews without mixing worktrees", async () => {
+  render(<Dashboard />);
+  const inbox = within(await screen.findByRole("region", { name: "Review inbox" }));
+  fireEvent.mouseDown(inbox.getByRole("tab", { name: "Completed" }));
+  expect(inbox.getByText("No matching reviews")).toBeDefined();
+  fireEvent.mouseDown(inbox.getByRole("tab", { name: "Open" }));
+  expect(inbox.getByText("fix/cache")).toBeDefined();
 });

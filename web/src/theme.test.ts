@@ -30,6 +30,7 @@ for (const selector of [":root", ".dark"]) {
     ["muted-foreground", "muted"],
     ["accent-foreground", "accent"],
     ["primary", "background"],
+    ["success", "card"],
     ["card-foreground", "card"],
     ["secondary-foreground", "secondary"],
   ])(selector + " keeps %s legible on %s", (text, surface) => {
@@ -44,4 +45,10 @@ for (const selector of [":root", ".dark"]) {
 it("uses compact Nova controls for the workspace and future registry additions", () => {
   expect(JSON.parse(readFileSync("components.json", "utf8")).style).toBe("radix-nova");
   expect(css).toContain("--radius: 0.375rem;");
+});
+
+it("uses Linear surfaces in the workspace and the shared catalog", () => {
+  expect(css).toContain("--background: #f9f8f9;");
+  expect(css).toContain("--background: #08090a;");
+  expect(css).toContain("--sidebar: var(--background);");
 });

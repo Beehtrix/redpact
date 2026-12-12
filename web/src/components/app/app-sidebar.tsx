@@ -1,3 +1,4 @@
+import { ReviewIcon } from "./review-inbox";
 import logo from "@/assets/redpact.svg";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronDown, Search, Settings } from "lucide-react";
@@ -80,7 +81,7 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
                 variant="ghost"
                 disabled={!projects.length}
                 aria-label={"Switch project, " + (project?.name ?? "No project")}
-                className="h-10 w-full justify-start px-2 text-base font-semibold tracking-tight"
+                className="h-9 w-full justify-start px-2 text-sm font-semibold tracking-tight"
               >
                 <span
                   aria-hidden="true"
@@ -109,16 +110,16 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
           </DropdownMenu>
 
           <Button
-            variant="secondary"
+            variant="ghost"
             aria-label="Search"
             aria-keyshortcuts="Meta+K Control+K"
-            className="h-8 justify-start gap-2 rounded-md px-2 text-muted-foreground"
+            className="h-8 justify-start gap-2.5 rounded-md px-2 text-[13px] text-muted-foreground"
             onClick={search}
           >
-            <Search /> Search <kbd className="ml-auto font-sans text-xs">⌘ K</kbd>
+            <Search /> Search <kbd className="ml-auto rounded border px-1 font-sans text-[11px]">⌘ K</kbd>
           </Button>
         </div>
-        <SidebarContent className="gap-3 px-3 py-3">
+        <SidebarContent className="gap-3 px-3 py-1">
           <nav aria-label="Main">
             <SidebarGroup className="p-0">
               <SidebarGroupContent>
@@ -128,7 +129,7 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
                     return (
                       <SidebarMenuItem key={name}>
                         <SidebarMenuButton
-                          className="h-9 gap-2 rounded-md px-2 text-sm"
+                          className="h-8 gap-2.5 rounded-md px-2 text-[13px]"
                           isActive={page === name}
                           aria-current={page === name ? "page" : undefined}
                           onClick={() => select(name)}
@@ -157,23 +158,13 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
                   {trees.map((item) => (
                     <SidebarMenuItem key={item.checkoutId}>
                       <SidebarMenuButton
-                        className="h-8 gap-2 px-2"
+                        className="h-8 gap-2.5 px-2 text-[13px]"
                         title={label(item)}
                         isActive={tree?.checkoutId === item.checkoutId}
                         aria-current={tree?.checkoutId === item.checkoutId ? "true" : undefined}
                         onClick={() => select("Work", item)}
                       >
-                        <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center">
-                          <span
-                            className={
-                              item.verdict?.state === "ready"
-                                ? "size-2 rounded-full bg-primary"
-                                : item.verdict?.state === "blocked"
-                                  ? "size-2 rounded-full bg-destructive"
-                                  : "size-2 rounded-full border border-muted-foreground"
-                            }
-                          />
-                        </span>
+                        <ReviewIcon tree={item} />
                         <span>
                           {multiple && item.repo + " / "}
                           {label(item)}
@@ -191,7 +182,7 @@ export function AppSidebar({ page, tree, loading, projects, project, onProject, 
         </SidebarContent>
 
         <div className="flex items-center gap-1 border-t p-3">
-          <Button className="flex-1 justify-start gap-2 px-2" variant="ghost" onClick={() => setPanel("Settings")}>
+          <Button className="flex-1 justify-start gap-2 px-2 text-[13px]" variant="ghost" onClick={() => setPanel("Settings")}>
             <Settings />
             Settings
           </Button>

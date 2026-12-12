@@ -1,10 +1,24 @@
 import { useState, useEffect } from "react";
-import { GitBranch, Ellipsis, Play } from "lucide-react";
+import {
+  GitBranch,
+  Ellipsis,
+  Play,
+  ArrowRight,
+  ChevronRight,
+  GitPullRequest,
+  Files,
+  GitCommitHorizontal,
+  FileText,
+  FlaskConical,
+  Bot,
+} from "lucide-react";
 import type { View } from "@/api/generated/report";
 import type { Listing } from "@/api/generated/config";
 import type { Changes } from "@/api/generated/git";
 import type { AgentRecord, Checkout, Run } from "@/api/generated/evidence";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { FileDiff } from "./file-diff";
+import { CommitHistory } from "@/components/work/commit-history";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -88,26 +102,38 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
     !latest.loading &&
     !checkout.loading;
   const tests = commands.data?.tests ?? [];
+  const title =
+    view?.summary && view.summary.format !== "html"
+      ? view.summary.text
+          .trim()
+          .split("\n")[0]
+          .replace(/^#+\s+/, "")
+      : "";
+  const hasTitle = !!title && title.length <= 110;
   const counts: Record<string, number | undefined> = {
     Diff: view?.facts.files.changed ?? changes.data?.files?.length,
     Tests: run.data?.tests?.length ?? tests.length,
   };
   return (
     <div className="flex h-full flex-col bg-card">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3 sm:px-6">
-        <div className="flex min-w-0 items-center gap-3">
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5 sm:px-5">
+        <div className="flex min-w-0 items-center gap-2 text-[13px]">
           <MenuToggle />
-          <GitBranch className="hidden size-4 shrink-0 text-muted-foreground sm:block" />
-          <h1 className="truncate text-base font-semibold tracking-tight" title={label(tree)}>
+          <span className="mr-1 h-4 border-l" />
+          <GitPullRequest className="size-4 shrink-0 text-muted-foreground" />
+          <span className="hidden max-w-40 truncate text-muted-foreground sm:inline">{tree.repo}</span>
+          <ChevronRight className="hidden size-3 shrink-0 text-muted-foreground sm:block" />
+          <span className="truncate font-medium" title={label(tree)}>
             {label(tree)}
-          </h1>
+          </span>
           <VerdictBadge state={verdict?.state ?? null} />
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <Button variant="outline" aria-expanded={chat} onClick={() => setChat(!chat)}>
+          <Button size="sm" variant="outline" aria-expanded={chat} onClick={() => setChat(!chat)}>
             Chat
           </Button>
           <Button
+            size="sm"
             title={base ? "Merge into " + base : "Merge"}
             disabled={!ready || busy}
             onClick={() => {
@@ -123,7 +149,7 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button disabled={busy} variant="ghost" size="icon" aria-label="More actions">
+              <Button disabled={busy} variant="ghost" size="icon-sm" aria-label="More actions">
                 <Ellipsis />
               </Button>
             </DropdownMenuTrigger>
@@ -201,96 +227,118 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
         </p>
       )}
       <div className="relative flex min-h-0 flex-1">
-        <div className="min-w-0 flex-1 overflow-auto px-4 py-5 sm:px-6">
-          <Tabs value={tab} onValueChange={setTab} className="gap-5">
-            <div className="flex overflow-x-auto overflow-y-hidden">
-              <TabsList aria-label="Review">
-                {["Report", "Diff", "Tests", "Agents"].map((name) => (
-                  <TabsTrigger value={name} key={name}>
-                    {name}
-                    {counts[name] !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{counts[name]}</span>}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+        <div className="min-w-0 flex-1 overflow-auto px-4 pt-6 pb-12 sm:px-7 lg:px-10">
+          <div className={tab === "Diff" ? "" : "mx-auto max-w-4xl"}>
+            <h1 className="mb-3 text-[22px] leading-tight font-semibold tracking-tight wrap-anywhere sm:text-2xl">
+              {hasTitle ? title : label(tree)}
+            </h1>
+            <div className="mb-6 flex flex-wrap items-center gap-x-2 gap-y-2 text-xs text-muted-foreground">
+              <code className="flex max-w-full items-center gap-1.5 rounded bg-muted px-2 py-1">
+                <GitBranch className="size-3.5 shrink-0" />
+                <span className="truncate">{label(tree)}</span>
+              </code>
+              {base && (
+                <>
+                  <ArrowRight className="size-3.5" />
+                  <span className="sr-only">Base branch</span>
+                  <code className="max-w-full truncate rounded bg-muted px-2 py-1">{base}</code>
+                </>
+              )}
+              {view && (
+                <>
+                  <span className="mx-1 h-3 border-l" />
+                  <span>
+                    {view.facts.files.changed} {view.facts.files.changed === 1 ? "file" : "files"}
+                  </span>
+                  <span className="font-medium text-success">+{view.facts.files.insertions}</span>
+                  <span className="font-medium text-destructive">−{view.facts.files.deletions}</span>
+                </>
+              )}
             </div>
-            <TabsContent value="Report">
-              {view?.summary ? (
-                <Report view={view} />
-              ) : report.failed ? (
-                "Couldn’t load the report."
-              ) : report.loading ? (
-                "Loading report…"
-              ) : (
-                "No report yet"
-              )}
-            </TabsContent>
-            <TabsContent value="Diff">
-              {changes.failed
-                ? "Couldn’t load changes."
-                : changes.loading
-                  ? "Loading changes…"
-                  : !changes.data?.files?.length
-                    ? "No changes"
-                    : changes.data.files.map((file) => (
-                        <details className="border-b py-3" key={file.path}>
-                          <summary className="cursor-pointer font-mono wrap-anywhere">{file.path}</summary>
-                          <div className="mt-3 grid grid-cols-2 gap-3">
-                            {[file.old, file.new].map((lines, i) => (
-                              <pre key={i} className="overflow-auto rounded-lg bg-muted p-3 text-xs">
-                                {i ? "After" : "Before"}
-                                {"\n"}
-                                {lines?.join("\n") ?? "Unavailable"}
-                              </pre>
-                            ))}
-                          </div>
-                        </details>
-                      ))}
-              {changes.data?.truncated && <p>Showing part of the changes.</p>}
-            </TabsContent>
-            <TabsContent value="Tests">
-              {history && (
-                <section className="mb-5 flex flex-col items-start gap-2">
-                  <h2 className="font-semibold">Recent runs</h2>
-                  {ids.length
-                    ? ids.map((id) => (
-                        <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
-                          {id}
-                        </Button>
-                      ))
-                    : "No runs yet"}
-                </section>
-              )}
-              {run.failed ? (
-                "Couldn’t load results."
-              ) : run.data ? (
-                <TestResults tests={run.data.tests ?? []} base={base} />
-              ) : commands.failed || commands.data?.error ? (
-                "Couldn’t load tests."
-              ) : tests.length ? (
-                <Table aria-label="Configured tests">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Test</TableHead>
-                      <TableHead>Command</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tests.map((test) => (
-                      <TableRow key={test.name}>
-                        <TableCell className="font-medium">{test.name}</TableCell>
-                        <TableCell className="whitespace-normal">
-                          <code className="wrap-anywhere text-xs">{test.command}</code>
-                        </TableCell>
-                      </TableRow>
+            <Tabs value={tab} onValueChange={setTab} className="gap-6">
+              <div className="flex overflow-x-auto overflow-y-hidden">
+                <TabsList aria-label="Review">
+                  {Object.entries({ Report: FileText, Diff: Files, Tests: FlaskConical, Agents: Bot }).map(([name, Icon]) => (
+                    <TabsTrigger value={name} key={name} className="px-2 text-[13px] sm:px-3">
+                      <Icon aria-hidden="true" className="hidden size-3.5! sm:block" />
+                      {name}
+                      {counts[name] !== undefined && <span className="text-xs tabular-nums text-muted-foreground">{counts[name]}</span>}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+              </div>
+              <TabsContent value="Report">
+                {view?.summary ? (
+                  <Report view={view} hasTitle={hasTitle} showChanges={() => setTab("Diff")} />
+                ) : report.failed ? (
+                  "Couldn’t load the report."
+                ) : report.loading ? (
+                  "Loading report…"
+                ) : (
+                  "No report yet"
+                )}
+              </TabsContent>
+              <TabsContent value="Diff">
+                {changes.failed ? (
+                  "Couldn’t load changes."
+                ) : changes.loading ? (
+                  "Loading changes…"
+                ) : !changes.data?.files?.length ? (
+                  "No changes"
+                ) : (
+                  <div className="space-y-3">
+                    {changes.data.files.map((file, i) => (
+                      <FileDiff key={file.path} file={file} initial={i === 0} />
                     ))}
-                  </TableBody>
-                </Table>
-              ) : (
-                "No tests configured"
-              )}
-            </TabsContent>
-            <TabsContent value="Agents">{agents.failed ? "Couldn’t load agents." : <AgentRuns agents={agents.data ?? []} />}</TabsContent>
-          </Tabs>
+                  </div>
+                )}
+                {changes.data?.truncated && <p>Showing part of the changes.</p>}
+              </TabsContent>
+              <TabsContent value="Tests">
+                {history && (
+                  <section className="mb-5 flex flex-col items-start gap-2">
+                    <h2 className="font-semibold">Recent runs</h2>
+                    {ids.length
+                      ? ids.map((id) => (
+                          <Button key={id} variant={id === current ? "secondary" : "ghost"} onClick={() => setPicked(id)}>
+                            {id}
+                          </Button>
+                        ))
+                      : "No runs yet"}
+                  </section>
+                )}
+                {run.failed ? (
+                  "Couldn’t load results."
+                ) : run.data ? (
+                  <TestResults tests={run.data.tests ?? []} base={base} />
+                ) : commands.failed || commands.data?.error ? (
+                  "Couldn’t load tests."
+                ) : tests.length ? (
+                  <Table aria-label="Configured tests">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Test</TableHead>
+                        <TableHead>Command</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {tests.map((test) => (
+                        <TableRow key={test.name}>
+                          <TableCell className="font-medium">{test.name}</TableCell>
+                          <TableCell className="whitespace-normal">
+                            <code className="wrap-anywhere text-xs">{test.command}</code>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  "No tests configured"
+                )}
+              </TabsContent>
+              <TabsContent value="Agents">{agents.failed ? "Couldn’t load agents." : <AgentRuns agents={agents.data ?? []} />}</TabsContent>
+            </Tabs>
+          </div>
         </div>
         <div className={chat ? "contents" : "hidden"}>
           <ChatPanel read={read} write={write} path={path} onClose={() => setChat(false)} onSent={() => setRevision((n) => n + 1)} />
@@ -300,32 +348,20 @@ export function Worktree({ tree, read, write, onRemoved }: { tree: Tree; read: R
   );
 }
 
-function Report({ view }: { view: View }) {
+function Report({ view, hasTitle, showChanges }: { view: View; hasTitle: boolean; showChanges: () => void }) {
   const { summary, facts, version } = view;
   if (!summary) {
     return null;
   }
   return (
-    <article className="space-y-5">
-      <section className="@container space-y-3">
-        <h2 className="font-semibold">Work report · v{version}</h2>
-        <dl className="grid border-y text-[13px] @lg:grid-cols-2">
-          <div className="flex items-stretch border-b @lg:border-b-0">
-            <dt className="flex w-28 shrink-0 items-center bg-muted px-3 py-2 font-medium text-muted-foreground">Base branch</dt>
-            <dd className="px-3 py-2 wrap-anywhere">{facts.base || "None"}</dd>
-          </div>
-          <div className="flex items-stretch">
-            <dt className="flex w-28 shrink-0 items-center bg-muted px-3 py-2 font-medium text-muted-foreground">Changes</dt>
-            <dd className="flex flex-wrap items-center gap-2 px-3 py-2 tabular-nums">
-              <span>
-                {facts.files.changed} {facts.files.changed === 1 ? "file" : "files"}
-              </span>
-              <span className="text-accent-foreground">+{facts.files.insertions}</span>
-              <span className="text-destructive">−{facts.files.deletions}</span>
-            </dd>
-          </div>
-        </dl>
-      </section>
+    <article className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2 border-t pt-5">
+        <h2 className="mr-auto font-semibold">Work report · v{version}</h2>
+        <Button size="sm" variant="ghost" className="text-xs text-muted-foreground" onClick={showChanges}>
+          View changes
+          <ArrowRight data-icon="inline-end" />
+        </Button>
+      </div>
       {summary.stale && <p>The code changed after this report.</p>}
       {summary.format === "html" ? (
         <iframe
@@ -339,12 +375,22 @@ function Report({ view }: { view: View }) {
         />
       ) : (
         <div className="max-w-prose space-y-3 leading-6 wrap-anywhere whitespace-pre-wrap">
-          {summary.text.split(/\n\n+/).map((part, index) => (
-            <p key={index} className={index === 0 && part.length < 100 ? "text-base font-semibold tracking-tight" : ""}>
-              {part}
-            </p>
-          ))}
+          {(hasTitle ? summary.text.trim().split("\n").slice(1).join("\n") : summary.text)
+            .trim()
+            .split(/\n\n+/)
+            .map((part, index) => (
+              <p key={index}>{part}</p>
+            ))}
         </div>
+      )}
+      {!!facts.commits?.length && (
+        <section className="mt-8 space-y-4 border-t pt-5">
+          <h2 className="flex items-center gap-2 font-semibold">
+            <GitCommitHorizontal className="size-4 text-muted-foreground" /> Commits{" "}
+            <span className="text-xs text-muted-foreground">{facts.commits.length}</span>
+          </h2>
+          <CommitHistory commits={facts.commits} />
+        </section>
       )}
     </article>
   );

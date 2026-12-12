@@ -1,6 +1,6 @@
 # Redpact web
 
-Run `npm ci` and `npm run dev` from this directory. The dashboard reads the local runtime through same-origin `/api/v1` endpoints. The Redpact App story uses local examples. Both use the shadcn Nova preset, Radix primitives, and the Radix Colors Indigo and Slate theme in `src/index.css`.
+Run `npm ci` and `npm run dev` from this directory. The dashboard reads the local runtime through same-origin `/api/v1` endpoints. The Redpact App story uses local examples. Both use the shadcn Nova preset, Radix primitives, and a contrast-adjusted [Cuelark Linear theme](https://ui.cuelark.com/themes/linear) in `src/index.css`.
 
 Use `npx shadcn add <component>` to add official components. For a community component, check the source license and assets for permission to modify and redistribute them, then use the registry's install URL with `npx shadcn add <url>`. Keep required attribution and use the shared theme tokens.
 
