@@ -20,7 +20,7 @@ export default {
           "Pages",
           [
             "Worktree",
-            ["Report", "Diff", "Tests", "Agent Chat", "Desktop Review", "Blocked"],
+            ["Overview", "Diff", "Tests", "Agent Chat", "Desktop Review", "Blocked"],
             "Git Graph",
             ["History", "Changes", "File Tree"],
             "Infrastructure",
@@ -34,7 +34,7 @@ export default {
             "Layout",
             ["Sidebar", "PageHeader"],
             "Worktree",
-            ["Header", "Toolbar", "Report", "Diff", "Tests", "ChatPanel", "Merge"],
+            ["Header", "Toolbar", "Overview", "Diff", "Tests", "ChatPanel", "Merge"],
             "Git Graph",
             ["Graph", "CommitDetail", "FileViewer"],
             "Infrastructure",

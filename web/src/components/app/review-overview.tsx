@@ -7,11 +7,32 @@ import { ReportMarkdown } from "./report-markdown";
 import { ReportDocument } from "./report-document";
 import type { Read } from "./resource";
 import type { View } from "@/api/generated/report";
-import type { State } from "@/api/generated/evidence";
-import { ArrowLeft, ArrowUpRight, MessagesSquare, FileCode2, FlaskConical, GitBranch } from "lucide-react";
-import { VerdictBadge } from "@/components/work/worktree-list";
+
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  MessagesSquare,
+  FileCode2,
+  FlaskConical,
+  CircleDashed,
+  CircleCheck,
+  CircleX,
+  Clock3,
+  GitMerge,
+  GitPullRequest,
+} from "lucide-react";
+
 import { CommitHistory } from "@/components/work/commit-history";
 import { type Tree, label } from "./navigation";
+
+const statusIcons: Record<string, typeof CircleCheck> = {
+  Merged: GitMerge,
+  "PR open": GitPullRequest,
+  Ready: CircleCheck,
+  Blocked: CircleX,
+  "Merge failed": CircleX,
+  Stale: Clock3,
+};
 
 type ReportView = Pick<View, "summary" | "version"> &
   Partial<Pick<View, "state" | "versions" | "changeRequests">> & { facts: Pick<View["facts"], "files" | "commits"> };
@@ -25,7 +46,7 @@ export function ReviewOverview({
   view,
   title,
   base,
-  status,
+  statusLabel,
   tests,
   open,
   loading,
@@ -39,7 +60,8 @@ export function ReviewOverview({
   view?: ReportView | null;
   title: string;
   base: string;
-  status?: State | null;
+
+  statusLabel?: string;
   tests: number;
   open: (name: "Tests" | "Chat" | "Diff", file?: string) => void;
   loading: boolean;
@@ -48,57 +70,76 @@ export function ReviewOverview({
   const [version, setVersion] = useState(selectedVersion);
   const older = view?.versions?.find((item) => item.version === version && item.version < view.version);
   const author = view?.facts.commits?.[0]?.author;
+  const subject = title || tree.title || label(tree);
+  const prefix = /^(feat|fix|chore|docs|refactor|test|perf|build|ci|style|revert)(?=[: /(])/.exec(subject)?.[0];
+  const StatusIcon = statusIcons[statusLabel ?? ""] ?? CircleDashed;
   return (
-    <section aria-label="Work report" className="mx-auto max-w-6xl px-5 py-6 @min-[720px]:px-10 @min-[720px]:py-9">
-      <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        {status !== undefined && <VerdictBadge state={status} />}
-        {author && <span>{author}</span>}
-        {tree.report?.submittedAt && (
-          <time dateTime={tree.report.submittedAt}>
-            {new Date(tree.report.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-          </time>
-        )}
-      </div>
-      <h1 className="mt-3 text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">{title || tree.title || label(tree)}</h1>
-      <div className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
-        <GitBranch className="size-3.5 shrink-0" />
-        {base && (
-          <>
-            <span className="sr-only">Base branch</span>
-            <code className="truncate">{base}</code>
-            <ArrowLeft className="size-3 shrink-0" />
-          </>
-        )}
-        <code className="truncate">{label(tree)}</code>
-      </div>
-      {!!view?.summary && !!view.versions && view.versions.length > 1 && (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Select
-            value={String(older?.version ?? view.version)}
-            onValueChange={(v) => {
-              setVersion(Number(v));
-              onVersionChange?.(Number(v));
-            }}
-          >
-            <SelectTrigger aria-label="Report version">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectGroup>
-                {view.versions.toReversed().map((item) => (
-                  <SelectItem key={item.version} value={String(item.version)}>
-                    v{item.version} · {new Date(item.submittedAt).toLocaleDateString("en-US")}
-                    {item.version === view.version ? " (latest)" : ""}
-                  </SelectItem>
-                ))}
-              </SelectGroup>
-            </SelectContent>
-          </Select>
-          {older && <span className="text-xs text-muted-foreground">Earlier summary · Status and files reflect the current worktree.</span>}
+    <section
+      aria-label="Work report"
+      className="mx-auto grid max-w-6xl items-start gap-8 px-5 py-6 @min-[720px]:px-8 @min-[640px]:grid-cols-[minmax(0,1fr)_minmax(180px,25%)] @min-[840px]:gap-14 @min-[840px]:px-12 @min-[840px]:py-9"
+    >
+      <div className="min-w-0">
+        <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">
+          {prefix && <span className="text-muted-foreground">{prefix}</span>}
+          {subject.slice(prefix?.length ?? 0)}
+        </h1>
+        <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+          {author && (
+            <>
+              <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
+                <span aria-hidden="true" className="size-4 rounded-full bg-success" />
+                {author}
+              </span>
+              <span aria-hidden="true">·</span>
+            </>
+          )}
+          <div role="group" aria-label="Branch comparison" className="inline-flex min-w-0 max-w-full items-center gap-1.5 font-mono">
+            {base && (
+              <>
+                <span className="sr-only">Base branch</span>
+                <code title={base} className="max-w-[38%] truncate">
+                  {base}
+                </code>
+                <ArrowLeft aria-hidden="true" className="size-3 shrink-0 opacity-60" />
+              </>
+            )}
+            <code className="truncate" title={label(tree)}>
+              {label(tree)}
+            </code>
+          </div>
+          {!!view?.summary && !!view.versions && view.versions.length > 1 && (
+            <Select
+              value={String(older?.version ?? view.version)}
+              onValueChange={(v) => {
+                setVersion(Number(v));
+                onVersionChange?.(Number(v));
+              }}
+            >
+              <SelectTrigger
+                aria-label="Report version"
+                size="sm"
+                className="gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent data-[size=sm]:h-6 dark:bg-transparent"
+              >
+                <SelectValue>v{older?.version ?? view.version}</SelectValue>
+              </SelectTrigger>
+              <SelectContent position="popper" align="end" sideOffset={5} className="min-w-48 rounded-xl p-1 shadow-md">
+                <SelectGroup>
+                  {view.versions.toReversed().map((item) => (
+                    <SelectItem key={item.version} value={String(item.version)}>
+                      <span className="font-medium">v{item.version}</span>{" "}
+                      <span className="text-xs text-muted-foreground">
+                        {new Date(item.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                      </span>
+                      {item.version === view.version ? " Latest" : ""}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          )}
         </div>
-      )}
-      <div className="mt-6 grid gap-8 border-t pt-6 @min-[630px]:grid-cols-[minmax(0,1fr)_minmax(190px,27%)]">
-        <div className="min-w-0">
+        {older && <p className="mt-3 text-xs text-muted-foreground">Earlier summary · Status and files reflect the current worktree.</p>}
+        <div className="mt-6">
           <div className="text-[15px] leading-6">
             {older ? (
               <p className="whitespace-pre-wrap wrap-anywhere">{older.summary || "This summary wasn’t recorded."}</p>
@@ -124,8 +165,15 @@ export function ReviewOverview({
               )}
             </div>
           )}
-          <section className="mt-7 flex flex-col gap-4 border-t pt-5 text-sm">
-            <h2 className="font-medium">Activity</h2>
+          <section className="mt-8 flex flex-col gap-4 text-sm">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <h2 className="font-medium">Activity</h2>
+              {tree.report?.submittedAt && (
+                <time className="text-xs" dateTime={tree.report.submittedAt}>
+                  {new Date(tree.report.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                </time>
+              )}
+            </div>
             {view?.changeRequests?.toReversed().map((req) => (
               <div key={req.id} className="flex flex-col gap-1 border-l-2 pl-3">
                 <span className="text-xs font-medium text-muted-foreground">
@@ -138,18 +186,31 @@ export function ReviewOverview({
             <CommitHistory commits={view?.facts.commits ?? []} />
           </section>
         </div>
-        <aside className="flex min-w-0 flex-col gap-6 @min-[630px]:border-l @min-[630px]:pl-5">
-          <button
-            onClick={() => open("Tests")}
-            className="flex w-full items-center gap-2 rounded-md text-sm font-medium hover:text-primary"
-          >
-            <FlaskConical className="size-4 text-muted-foreground" />
-            View tests<span className="ml-auto tabular-nums text-muted-foreground">{tests}</span>
-            <ArrowUpRight className="size-3.5 text-muted-foreground" />
-          </button>
-          <FilesPanel tree={tree} count={view?.facts.files.changed} open={open} />
-        </aside>
       </div>
+      <aside className="flex min-w-0 flex-col gap-7 pt-1 text-[13px]">
+        <section>
+          <h2 className="mb-3 font-medium text-muted-foreground">Status</h2>
+
+          <span role="status" className="flex items-center gap-2 font-medium">
+            <StatusIcon
+              className={
+                statusLabel === "Ready"
+                  ? "size-4 text-success"
+                  : statusLabel === "Blocked"
+                    ? "size-4 text-destructive"
+                    : "size-4 text-muted-foreground"
+              }
+            />
+            {statusLabel ?? "No verdict"}
+          </span>
+        </section>
+        <button onClick={() => open("Tests")} className="flex w-full items-center gap-2 rounded-md text-sm font-medium hover:text-primary">
+          <FlaskConical className="size-4 text-muted-foreground" />
+          View tests<span className="ml-auto tabular-nums text-muted-foreground">{tests}</span>
+          <ArrowUpRight className="size-3.5 text-muted-foreground" />
+        </button>
+        <FilesPanel tree={tree} count={view?.facts.files.changed} open={open} />
+      </aside>
     </section>
   );
 }
@@ -175,7 +236,7 @@ function FilesPanel({ tree, count, open }: { tree: Tree; count?: number; open: (
   const labels = fileLabels(tree.files);
   return (
     <section>
-      <h2 className="mb-2 font-medium">Files changed</h2>
+      <h2 className="mb-2 font-medium text-muted-foreground">Files changed</h2>
       {!!tree.files?.length && count !== undefined && <span className="sr-only">{count} files</span>}
       {tree.files?.map((file, i) => (
         <button
@@ -185,9 +246,9 @@ function FilesPanel({ tree, count, open }: { tree: Tree; count?: number; open: (
           className="flex w-full items-center gap-1.5 rounded-md py-1.5 text-xs hover:bg-accent"
         >
           <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 flex-1 text-left wrap-anywhere">{labels[i]}</span>
-          <span className="text-success">+{file.insertions}</span>
-          <span className="text-destructive">−{file.deletions}</span>
+          <span className="min-w-0 flex-1 truncate text-left">{labels[i]}</span>
+          {file.insertions > 0 && <span className="text-success">+{file.insertions}</span>}
+          {file.deletions > 0 && <span className="text-destructive">−{file.deletions}</span>}
         </button>
       ))}
       {!tree.files?.length && count === 0 ? (
@@ -219,7 +280,7 @@ function Report({
   }
   return (
     <article className="flex flex-col gap-4">
-      <div className="text-sm text-muted-foreground">
+      <div className="sr-only">
         <h2 className="font-medium">Work report · v{version}</h2>
       </div>
       {summary.stale && <p>The code changed after this report.</p>}

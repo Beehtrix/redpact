@@ -10,7 +10,7 @@ it.each([
   "Layout/PageHeader",
   "Worktree/Header",
   "Worktree/Toolbar",
-  "Worktree/Report",
+  "Worktree/Overview",
   "Worktree/Diff",
   "Worktree/Tests",
   "Worktree/ChatPanel",

@@ -58,7 +58,7 @@ it("keeps the main action text-only and gives the refresh icon a name", () => {
 it("demonstrates the shared review tabs and primary action in the UI catalog", () => {
   const { Components } = composeStories(overview);
   render(<Components />);
-  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Report", "Diff", "Tests"]);
+  expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Overview", "Diff", "Tests"]);
   expect(screen.getByRole("button", { name: "Merge" }).classList.contains("bg-primary")).toBe(true);
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
   expect(screen.getByRole("tabpanel", { name: "Diff" })).toBeDefined();

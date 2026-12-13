@@ -3,7 +3,7 @@ import { rows } from "../review-examples";
 
 export default { ...page, title: "Pages/Worktree" };
 
-export const Report: Story = { args: demo.args };
+export const Overview: Story = { args: demo.args };
 export const Diff: Story = {
   args: demo.args,
   play: async ({ canvas, userEvent }) => {

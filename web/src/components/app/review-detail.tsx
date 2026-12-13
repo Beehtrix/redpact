@@ -35,7 +35,7 @@ export function ReviewDetail({
   write: Write;
   onRemoved: () => void;
 }) {
-  const [tab, setTab] = useState(initialRunId ? "Tests" : "Report");
+  const [tab, setTab] = useState(initialRunId ? "Tests" : "Overview");
 
   const [file, setFile] = useState("");
   const [chat, setChat] = useState(false);
@@ -137,6 +137,16 @@ export function ReviewDetail({
           ? ""
           : mergeBlocker(view, verdict?.state, base, tree.branch, running);
   const ready = !reason && !waiting && !settled && !merging && (view?.state === "review" || retry);
+  const statusLabel = failed
+    ? "Unavailable"
+    : status ||
+      (running
+        ? "Tests running"
+        : view?.summary?.stale
+          ? "Stale"
+          : verdict?.state
+            ? verdict.state[0].toUpperCase() + verdict.state.slice(1)
+            : undefined);
   const agentDisabled = !view?.summary && !report.loading;
   const tests = commands.data?.tests ?? [];
   const title =
@@ -183,20 +193,9 @@ export function ReviewDetail({
         files={view?.facts.files}
         busy={busy}
         running={running}
-        base={base}
+        base={tab === "Overview" ? undefined : base}
         runDisabled={!tests.length || commands.loading || !!commands.failed || !!commands.data?.error || merging}
-        status={
-          failed
-            ? "Unavailable"
-            : status ||
-              (running
-                ? "Tests running"
-                : view?.summary?.stale
-                  ? "Stale"
-                  : verdict?.state
-                    ? verdict.state[0].toUpperCase() + verdict.state.slice(1)
-                    : undefined)
-        }
+        status={tab === "Overview" ? undefined : statusLabel}
         canRemove={!ids.length && !checkout.loading && !checkout.failed}
         runAll={runAll}
         onHistory={() => {
@@ -255,7 +254,7 @@ export function ReviewDetail({
           }}
         />
         <div className="relative flex min-h-0 flex-1">
-          <TabsContent value="Report" className="@container min-w-0 overflow-auto">
+          <TabsContent value="Overview" className="@container min-w-0 overflow-auto">
             <ReviewOverview
               onVersionChange={setViewingVersion}
               selectedVersion={viewingVersion}
@@ -271,6 +270,7 @@ export function ReviewDetail({
               }
               tree={{ ...tree, report: ref }}
               view={view}
+              statusLabel={statusLabel}
               title={hasTitle ? title : ""}
               base={base ?? ""}
               tests={run.data?.tests?.length ?? tests.length}

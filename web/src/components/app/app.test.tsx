@@ -5,7 +5,7 @@ import * as stories from "./pages/worktree.stories";
 
 import * as onboarding from "./pages/onboarding.stories";
 const { NoProjects, Offline } = composeStories(onboarding);
-const { Report: Dashboard } = composeStories(stories);
+const { Overview: Dashboard } = composeStories(stories);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
@@ -196,8 +196,8 @@ it("opens the first review beside the queue with Redpact tabs and adjacent actio
   expect(await main.findByText("Activity")).toBeDefined();
   expect(main.getByText("Files changed")).toBeDefined();
   expect(main.queryByText("Agents")).toBeNull();
-  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Report", "Diff", "Tests"]);
-  expect(main.getByRole("tab", { name: "Report", selected: true })).toBeDefined();
+  expect(main.getAllByRole("tab").map((t) => t.textContent)).toEqual(["Overview", "Diff", "Tests"]);
+  expect(main.getByRole("tab", { name: "Overview", selected: true })).toBeDefined();
   expect(main.getByRole("button", { name: "Merge" }).classList.contains("bg-primary")).toBe(true);
   expect(main.getByRole("button", { name: "Merge" }).nextElementSibling).toBe(main.getByRole("button", { name: "Agent" }));
 });
@@ -234,7 +234,7 @@ it("filters changed files, opens the selected diff and keeps reviewed files mark
   fireEvent.click(reviewed);
   fireEvent.change(filter, { target: { value: "" } });
   expect(screen.getByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" }).getAttribute("aria-checked")).toBe("true");
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Report" }));
+  fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
   expect((await screen.findByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" })).getAttribute("aria-checked")).toBe("true");
   fireEvent.click(screen.getByRole("button", { name: "Show web/src/history.ts" }));
@@ -267,7 +267,11 @@ it("keeps report evidence, file progress and test actions in their respective vi
   fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));
   expect(await screen.findByText("Passed")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
-  expect(screen.getByRole("button", { name: "Summarize changes" })).toBeDefined();
+  expect(screen.getByRole("heading", { name: "New chat" })).toBeDefined();
+  expect(screen.queryByText("Summarize changes")).toBeNull();
+  fireEvent.keyDown(screen.getByRole("button", { name: "Suggested questions" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Summarize changes" }));
+  expect(screen.getByDisplayValue(/Summarize the changes/)).toBeDefined();
 });
 
 it("shows the project and opens repository pages without a shortcut", async () => {
@@ -358,7 +362,7 @@ it("distinguishes files sharing a basename before opening their diff", async () 
           const { rows } = await import("./review-examples");
           return { rows: [{ ...rows[0], files: paths.map((name) => ({ path: name, insertions: 1, deletions: 0 })) }] };
         }
-        return stories.Report.args!.read!(path, signal);
+        return stories.Overview.args!.read!(path, signal);
       }}
     />,
   );
@@ -381,7 +385,7 @@ it("keeps Infrastructure tabs aligned with the worktree toolbar outside scrollin
 });
 
 it("tracks unmerged work by default and switches the detail with the list", async () => {
-  const read = vi.fn(stories.Report.args!.read!);
+  const read = vi.fn(stories.Overview.args!.read!);
   render(<Dashboard read={read} />);
   const list = within(await screen.findByRole("region", { name: "Worktree list" }));
   expect(list.getByRole("button", { name: "Unmerged", pressed: true })).toBeDefined();
@@ -399,7 +403,7 @@ it("keeps All available when a project has only merged work", async () => {
   render(
     <Dashboard
       read={async (path, signal) =>
-        path.includes("/inbox") ? { rows: rows.filter((row) => row.branch === "feat/logs") } : stories.Report.args!.read!(path, signal)
+        path.includes("/inbox") ? { rows: rows.filter((row) => row.branch === "feat/logs") } : stories.Overview.args!.read!(path, signal)
       }
     />,
   );
@@ -444,7 +448,7 @@ it("opens a merged worktree from a report link even when it is not first", async
         read={async (path, signal) => {
           if (path === "reports/archive") {
             return {
-              ...((await stories.Report.args!.read!("reports/history", signal)) as object),
+              ...((await stories.Overview.args!.read!("reports/history", signal)) as object),
               checkoutId: "logs",
               id: "archive",
               state: "merged",
@@ -456,13 +460,13 @@ it("opens a merged worktree from a report link even when it is not first", async
           if (path === "projects/0/inbox") {
             return { rows: rows.map((t) => (t.checkoutId === "logs" ? { ...t, report: { id: "archive" } } : t)) };
           }
-          return stories.Report.args!.read!(path, signal);
+          return stories.Overview.args!.read!(path, signal);
         }}
       />,
     );
     expect(await screen.findByRole("button", { name: "feat/logs", current: true })).toBeDefined();
     expect(screen.getByRole("button", { name: "All", pressed: true })).toBeDefined();
-    expect(screen.getByRole("tab", { name: "Report", selected: true })).toBeDefined();
+    expect(screen.getByRole("tab", { name: "Overview", selected: true })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Unmerged" }));
     expect(window.location.hash).toBe("");
   } finally {
@@ -484,4 +488,30 @@ it("restores the production theme across reloads", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   fireEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
   expect(storage.get("redpact.theme")).toBe("light");
+});
+
+it("groups the overview title and branch metadata and keeps merge guidance out of the toolbar", async () => {
+  render(
+    <Dashboard
+      read={async (path, signal) => {
+        const data = await stories.Overview.args!.read!(path, signal);
+        if (path === "reports/history") {
+          const report = data as { facts: object };
+          return {
+            ...report,
+            summary: { format: "text", text: "# feat/run-history" },
+            facts: { ...report.facts, verdict: { state: "stale" } },
+          };
+        }
+        return data;
+      }}
+    />,
+  );
+  const overview = within(await screen.findByRole("region", { name: "Work report" }));
+  await overview.findByText(/Work report · v3/);
+  expect(overview.getByRole("heading", { level: 1 }).textContent).not.toContain("#");
+  expect(overview.getByRole("heading", { name: "Status" })).toBeDefined();
+  expect(overview.getByLabelText("Branch comparison").textContent).toContain("main");
+  expect(screen.queryByText("A current full test run is required.")).toBeNull();
+  expect(screen.getByRole("button", { name: "Merge" }).getAttribute("aria-description")).toMatch(/full test run/i);
 });

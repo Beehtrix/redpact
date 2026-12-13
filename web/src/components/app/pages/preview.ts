@@ -114,7 +114,7 @@ export const demo: Story = {
   },
 };
 async function openSidebar({ canvas, userEvent }: Context) {
-  await canvas.findByRole("tab", { name: "Report" });
+  await canvas.findByRole("tab", { name: "Overview" });
   if (!canvas.queryByRole("button", { name: "Settings" })) {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle sidebar" }));
   }
