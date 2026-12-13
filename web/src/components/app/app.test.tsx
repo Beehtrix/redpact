@@ -515,3 +515,13 @@ it("groups the overview title and branch metadata and keeps merge guidance out o
   expect(screen.queryByText("A current full test run is required.")).toBeNull();
   expect(screen.getByRole("button", { name: "Merge" }).getAttribute("aria-description")).toMatch(/full test run/i);
 });
+
+it("keeps the long HTML example mounted when opening the Agent panel", async () => {
+  const { HtmlReport } = composeStories(stories);
+  render(<HtmlReport />);
+  const frame = await screen.findByTitle("Work report");
+  expect(frame.getAttribute("srcdoc")).toContain("Try a refresh");
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  expect(await screen.findByRole("textbox", { name: "Question" })).toBeDefined();
+  expect(screen.getByTitle("Work report")).toBe(frame);
+});
