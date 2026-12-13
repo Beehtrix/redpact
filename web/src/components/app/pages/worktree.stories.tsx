@@ -31,7 +31,7 @@ export const DesktopReview: Story = {
   args: {
     ...demo.args,
     read: async (path, signal) => {
-      if (path === "projects/0/inbox") {
+      if (path.startsWith("projects/0/inbox")) {
         return {
           rows: [{ ...rows[0], files: matchingPaths.map((name) => ({ path: name, insertions: 1, deletions: 1 })) }, ...rows.slice(1)],
         };

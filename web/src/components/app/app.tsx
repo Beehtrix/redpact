@@ -1,9 +1,9 @@
 import { pointerFocus } from "@/lib/pointer-focus";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { Graph } from "@/api/generated/git";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import type { Checkout, Run } from "@/api/generated/evidence";
+import type { Checkout } from "@/api/generated/evidence";
 import { Button } from "@/components/ui/button";
 import { createChatStore } from "./chat-panel";
 import { ConnectRepository, Infrastructure } from "./project-tools";
@@ -12,47 +12,78 @@ import { Spinner } from "@/components/ui/spinner";
 import { PageHeader } from "./page-header";
 import { AppSidebar } from "./app-sidebar";
 import { GitGraph } from "./git-graph";
-import { type Workspace, type Tree, type Navigation } from "./navigation";
+import { isMerged, type Scope, type Workspace, type Tree, type Navigation } from "./navigation";
 
 import { ReviewDetail } from "./review-detail";
-import { readApi, writeApi, useResource, type Read, type Write } from "./resource";
+import { watchInbox, readApi, writeApi, useResource, type Read, type Write } from "./resource";
 const escapeId = encodeURIComponent;
-function linkedRun() {
-  return /^#\/runs\/([A-Za-z0-9_-]+)$/.exec(window.location.hash)?.[1] ?? "";
+function linkedResource() {
+  return /^#\/((?:runs|reports)\/[A-Za-z0-9_-]+)$/.exec(window.location.hash)?.[1] ?? "";
+}
+
+function initialDark(runtime: boolean) {
+  if (runtime) {
+    try {
+      const theme = localStorage.getItem("redpact.theme");
+      if (theme) {
+        return theme === "dark";
+      }
+    } catch {
+      // Browser storage can be unavailable in private sessions.
+    }
+  }
+  return document.documentElement.classList.contains("dark");
 }
 
 export function App({ read = readApi, write = writeApi, initialCheckout = "" }: { read?: Read; write?: Write; initialCheckout?: string }) {
   const [revision, setRevision] = useState(0);
   const [chatStore] = useState(createChatStore);
   const refresh = useCallback(() => setRevision((n) => n + 1), []);
-  const [runId, setRunId] = useState(linkedRun);
+  useEffect(() => {
+    if (read !== readApi) {
+      return;
+    }
+    return watchInbox(refresh);
+  }, [read, refresh]);
+  const [filter, setFilter] = useState<Scope>("Unmerged");
+  const [link, setLink] = useState(linkedResource);
   useEffect(() => {
     function onHash() {
-      setRunId(linkedRun());
+      setLink(linkedResource());
     }
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-  const linked = useResource<Run>(read, runId ? "runs/" + escapeId(runId) : "", revision);
+  const runId = link.startsWith("runs/") ? link.slice(5) : "";
+  const linked = useResource<{ checkoutId: string }>(read, link, revision);
   const owner = useResource<Checkout>(read, linked.data?.checkoutId ? "checkouts/" + escapeId(linked.data.checkoutId) : "", revision);
   const [projectId, setProjectId] = useState("");
   const [repoId, setRepoId] = useState("");
   const [page, setPage] = useState<Navigation["page"]>(initialCheckout ? "Work" : "Inbox");
   const [checkout, setCheckout] = useState(initialCheckout);
-  const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
+  const [dark, setDark] = useState(() => initialDark(read === readApi));
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+  }, [dark]);
   const projects = useResource<Workspace[]>(read, "projects", revision);
-  const project = runId
+  const project = link
     ? projects.data?.find((p) => p.id === owner.data?.projectId)
     : (projects.data?.find((p) => p.id === projectId) ?? projects.data?.[0]);
+  const scope = link ? "All" : filter;
+  const readInbox = useCallback<Read>(
+    (path, signal) => read(scope === "Unmerged" ? path + "?scope=unmerged" : path, signal),
+    [read, scope],
+  );
   const inbox = useResource<{ rows: Tree[]; warnings: string[] }>(
-    read,
+    readInbox,
     project ? "projects/" + escapeId(project.id) + "/inbox" : "",
     revision,
   );
-  const trees = inbox.data?.rows ?? [];
+  // Older runtimes return every row even when a scope is requested.
+  const trees = (inbox.data?.rows ?? []).filter((t) => scope === "All" || !isMerged(t));
   const repos = project?.repos?.filter((r) => r.known) ?? [];
-  const activePage = runId ? "Work" : page;
-  const tree = runId
+  const activePage = link ? "Work" : page;
+  const tree = link
     ? trees.find((t) => t.checkoutId === linked.data?.checkoutId)
     : activePage === "Work" || activePage === "Inbox"
       ? (trees.find((t) => t.checkoutId === checkout) ?? trees[0])
@@ -61,9 +92,10 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   const repoPath = repo ? "repos/" + escapeId(repo.id) : "";
   const graph = useResource<Graph>(read, repoPath && activePage === "Git Graph" ? repoPath + "/graph" : "", revision);
   function navigate(next: Navigation["page"], selected?: Tree) {
-    if (runId) {
+    if (link) {
       window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search);
-      setRunId("");
+      setLink("");
+      setFilter("All");
       setProjectId(project?.id ?? "");
     }
     setPage(next);
@@ -74,6 +106,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   }
   function switchProject(id: string) {
     navigate("Inbox");
+    setFilter("Unmerged");
     setProjectId(id);
     setRepoId("");
   }
@@ -82,22 +115,31 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
     refresh();
   }
   const resources = [projects, inbox, graph, linked, owner];
-  const loading = resources.some((r) => r.loading);
+  const loading = resources.some((r) => r.loading && !r.data);
   const failed = resources.some((r) => r.failed);
-  const navigation = { page: activePage, tree, trees, navigate };
+  function onScope(next: Scope) {
+    if (next === scope) {
+      return;
+    }
+    if (link || (next === "Unmerged" && tree && isMerged(tree))) {
+      navigate("Inbox");
+    }
+    setFilter(next);
+  }
+  const navigation = { scope, onScope, page: activePage, tree, trees, navigate };
   function content() {
     if (projects.failed) {
       return <p role="alert">Couldn’t load projects from Redpact.</p>;
     }
-    if (projects.loading) {
+    if (projects.loading && !projects.data) {
       return <Spinner />;
     }
-    if (runId) {
+    if (link) {
       return loading ? (
         <Spinner />
       ) : (
         <div className="flex flex-col items-start gap-3 p-5">
-          <p role="alert">Couldn’t open this run in its worktree.</p>
+          <p role="alert">Couldn’t open this {runId ? "run" : "report"} in its worktree.</p>
           <Button variant="outline" onClick={() => navigate("Inbox")}>
             Back to worktrees
           </Button>
@@ -117,7 +159,16 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
       return <Infrastructure project={project} read={read} revision={revision} />;
     }
     if (page !== "Git Graph") {
-      return <p>No worktrees</p>;
+      return scope === "Unmerged" ? (
+        <div className="flex flex-col items-center gap-3 py-16">
+          <h2 className="font-medium">No unmerged worktrees</h2>
+          <Button size="sm" variant="outline" onClick={() => onScope("All")}>
+            Show all worktrees
+          </Button>
+        </div>
+      ) : (
+        <p>No worktrees</p>
+      );
     }
 
     if (!repo) {
@@ -140,7 +191,13 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
 
           dark={dark}
           onDark={(value) => {
-            document.documentElement.classList.toggle("dark", value);
+            if (read === readApi) {
+              try {
+                localStorage.setItem("redpact.theme", value ? "dark" : "light");
+              } catch {
+                // Apply the theme for this session even when storage is disabled.
+              }
+            }
             setDark(value);
           }}
         />
@@ -148,7 +205,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
         <main className="min-w-0 flex-1 overflow-auto bg-background md:rounded-l-xl md:border-l">
           {tree ? (
             <ReviewDetail
-              key={tree.checkoutId + ":" + runId}
+              key={tree.checkoutId + ":" + link}
               chatStore={chatStore}
               initialRunId={runId || undefined}
               onRefresh={refresh}
@@ -164,7 +221,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
           ) : (
             <div className="flex h-full flex-col">
               <PageHeader
-                title={runId ? "Test run" : page === "Git Graph" || page === "Infrastructure" ? page : "Worktrees"}
+                title={link ? (runId ? "Test run" : "Work report") : page === "Git Graph" || page === "Infrastructure" ? page : "Worktrees"}
                 context={
                   activePage === "Infrastructure"
                     ? project?.name

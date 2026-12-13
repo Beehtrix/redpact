@@ -69,7 +69,7 @@ it("clears checkout selection when switching projects", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "fix/cache" }));
   fireEvent.keyDown(screen.getByRole("button", { name: /Switch project/ }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitemradio", { name: "Web console" }));
-  expect(await within(screen.getByRole("main")).findByText("No worktrees")).toBeDefined();
+  expect(await within(screen.getByRole("main")).findByText("No unmerged worktrees")).toBeDefined();
   expect(screen.queryByRole("button", { name: "fix/cache" })).toBeNull();
 });
 
@@ -185,7 +185,7 @@ it("keeps open pull requests and unfinished work in Unmerged", async () => {
   expect(inbox.getByRole("button", { name: /Open PR/ })).toBeDefined();
   expect(inbox.queryByText("feat/logs")).toBeNull();
   fireEvent.click(inbox.getByRole("button", { name: "All" }));
-  expect(inbox.getByRole("button", { name: /Merged/ })).toBeDefined();
+  expect(await inbox.findByRole("button", { name: /Merged/ })).toBeDefined();
   expect(inbox.getByText("feat/logs")).toBeDefined();
 });
 
@@ -354,7 +354,7 @@ it("distinguishes files sharing a basename before opening their diff", async () 
   render(
     <Dashboard
       read={async (path, signal) => {
-        if (path === "projects/0/inbox") {
+        if (path === "projects/0/inbox?scope=unmerged") {
           const { rows } = await import("./review-examples");
           return { rows: [{ ...rows[0], files: paths.map((name) => ({ path: name, insertions: 1, deletions: 0 })) }] };
         }
@@ -378,4 +378,110 @@ it("keeps Infrastructure tabs aligned with the worktree toolbar outside scrollin
   expect(tabs.parentElement?.className).toBe(toolbar);
   expect(tabs.closest(".p-5")).toBeNull();
   expect(screen.getByRole("tabpanel", { name: "Services" }).classList.contains("overflow-auto")).toBe(true);
+});
+
+it("tracks unmerged work by default and switches the detail with the list", async () => {
+  const read = vi.fn(stories.Report.args!.read!);
+  render(<Dashboard read={read} />);
+  const list = within(await screen.findByRole("region", { name: "Worktree list" }));
+  expect(list.getByRole("button", { name: "Unmerged", pressed: true })).toBeDefined();
+  expect(read).toHaveBeenCalledWith("projects/0/inbox?scope=unmerged", expect.anything());
+  expect(list.queryByText("feat/logs")).toBeNull();
+  fireEvent.click(list.getByRole("button", { name: "All" }));
+  fireEvent.click(await list.findByText("feat/logs"));
+  expect(list.getByRole("button", { name: "feat/logs", current: true })).toBeDefined();
+  fireEvent.click(list.getByRole("button", { name: "Unmerged" }));
+  expect(list.getByRole("button", { name: "feat/run-history", current: true })).toBeDefined();
+});
+
+it("keeps All available when a project has only merged work", async () => {
+  const { rows } = await import("./review-examples");
+  render(
+    <Dashboard
+      read={async (path, signal) =>
+        path.includes("/inbox") ? { rows: rows.filter((row) => row.branch === "feat/logs") } : stories.Report.args!.read!(path, signal)
+      }
+    />,
+  );
+  expect(await screen.findByText("No unmerged worktrees")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Merge" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "All" }));
+  expect(await screen.findByRole("button", { name: "feat/logs", current: true })).toBeDefined();
+});
+
+it("refreshes the sidebar on Git events and releases the stream on unmount", async () => {
+  const { App } = await import("./app");
+  const close = vi.fn();
+  const stream = Object.assign(new EventTarget(), { close });
+  vi.stubGlobal("EventSource", function EventStream() {
+    return stream;
+  });
+  let id = "first";
+  vi.stubGlobal("fetch", async (url: string) =>
+    Response.json(
+      url.endsWith("/projects")
+        ? [{ id: "0", name: "Example", repos: [] }]
+        : url.includes("/inbox")
+          ? { rows: [{ checkoutId: id, branch: id, group: "idle" }] }
+          : {},
+    ),
+  );
+  const { unmount } = render(<App />);
+  await screen.findByRole("button", { name: "first" });
+  id = "second";
+  stream.dispatchEvent(new MessageEvent("message", { data: JSON.stringify({ type: "checkout.changed" }) }));
+  expect(await screen.findByRole("button", { name: "second" })).toBeDefined();
+  unmount();
+  expect(close).toHaveBeenCalled();
+});
+
+it("opens a merged worktree from a report link even when it is not first", async () => {
+  window.history.replaceState(null, "", "#/reports/archive");
+  try {
+    const { rows } = await import("./review-examples");
+    render(
+      <Dashboard
+        read={async (path, signal) => {
+          if (path === "reports/archive") {
+            return {
+              ...((await stories.Report.args!.read!("reports/history", signal)) as object),
+              checkoutId: "logs",
+              id: "archive",
+              state: "merged",
+            };
+          }
+          if (path === "checkouts/logs") {
+            return { projectId: "0", id: "logs", report: { id: "archive" } };
+          }
+          if (path === "projects/0/inbox") {
+            return { rows: rows.map((t) => (t.checkoutId === "logs" ? { ...t, report: { id: "archive" } } : t)) };
+          }
+          return stories.Report.args!.read!(path, signal);
+        }}
+      />,
+    );
+    expect(await screen.findByRole("button", { name: "feat/logs", current: true })).toBeDefined();
+    expect(screen.getByRole("button", { name: "All", pressed: true })).toBeDefined();
+    expect(screen.getByRole("tab", { name: "Report", selected: true })).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Unmerged" }));
+    expect(window.location.hash).toBe("");
+  } finally {
+    window.history.replaceState(null, "", window.location.pathname);
+  }
+});
+
+it("restores the production theme across reloads", async () => {
+  const { App } = await import("./app");
+  vi.stubGlobal("fetch", async () => Response.json([]));
+  const storage = new Map([["redpact.theme", "dark"]]);
+  vi.stubGlobal("localStorage", {
+    getItem: (key: string) => storage.get(key),
+    setItem: (key: string, value: string) => storage.set(key, value),
+  });
+  render(<App />);
+  await screen.findByText("No projects yet");
+  expect(document.documentElement.classList.contains("dark")).toBe(true);
+  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+  fireEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
+  expect(storage.get("redpact.theme")).toBe("light");
 });

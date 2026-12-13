@@ -4,7 +4,7 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppSidebar, MenuToggle } from "./app-sidebar";
 
-import type { Navigation, Tree, Workspace } from "./navigation";
+import { isMerged, type Navigation, type Tree, type Workspace, type Scope } from "./navigation";
 
 const projects: Workspace[] = [
   { id: "0", name: "Redpact", repos: [{ id: "0", known: true, name: "redpact" }] },
@@ -16,7 +16,8 @@ export function SidebarPreview({ trees, collapsed = false, children }: { trees: 
   const [tree, setTree] = useState<Tree | undefined>(trees[0]);
   const [page, setPage] = useState<Navigation["page"]>("Work");
   const [dark, setDark] = useState(() => document.documentElement.classList.contains("dark"));
-  const items = project.id === "0" ? trees : [];
+  const [scope, setScope] = useState<Scope>("Unmerged");
+  const items = project.id === "0" ? trees.filter((t) => scope === "All" || !isMerged(t)) : [];
   return (
     <TooltipProvider>
       <SidebarProvider
@@ -24,6 +25,8 @@ export function SidebarPreview({ trees, collapsed = false, children }: { trees: 
         className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:15rem]!"
       >
         <AppSidebar
+          scope={scope}
+          onScope={setScope}
           page={page}
           tree={tree}
           trees={items}

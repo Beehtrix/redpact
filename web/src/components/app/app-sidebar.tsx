@@ -35,6 +35,8 @@ type Props = Navigation & {
 
 export function AppSidebar({
   page,
+  scope,
+  onScope,
   read,
   write,
   onConnected,
@@ -148,7 +150,7 @@ export function AppSidebar({
           {!project && !loading ? null : loading && !trees.length ? (
             <p>Loading worktrees…</p>
           ) : (
-            <Reviews key={project?.id} trees={trees} selected={tree} select={(t) => select("Work", t)} />
+            <Reviews scope={scope} onScope={onScope} key={project?.id} trees={trees} selected={tree} select={(t) => select("Work", t)} />
           )}
         </SidebarContent>
       </Sidebar>

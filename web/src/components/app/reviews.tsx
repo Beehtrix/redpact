@@ -3,7 +3,7 @@ import { useState, type ReactNode } from "react";
 import { ChevronDown, GitPullRequest, GitMerge, ListFilter, GitPullRequestClosed, GitPullRequestDraft } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { label as branchLabel, type Tree } from "./navigation";
+import { label as branchLabel, type Tree, type Scope, isMerged } from "./navigation";
 
 const groups = {
   needs_you: "Needs review",
@@ -17,7 +17,7 @@ const groups = {
 
 // Redpact finishes delivery when a PR opens, before the branch is merged.
 function sidebarGroup(tree: Tree) {
-  if (tree.group === "done" && tree.reasons?.some((reason) => reason.kind === "pr_open")) {
+  if (tree.group === "done" && !isMerged(tree)) {
     return "pr_open";
   }
   return tree.group;
@@ -91,27 +91,35 @@ function ReviewRow({
     </button>
   );
 }
-export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?: Tree; select: (t: Tree) => void }) {
+export function Reviews({
+  trees,
+  selected,
+  select,
+  scope,
+  onScope,
+}: {
+  scope: Scope;
+  onScope: (scope: Scope) => void;
+  trees: Tree[];
+  selected?: Tree;
+  select: (t: Tree) => void;
+}) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(false);
-  const [scope, setScope] = useState("All");
+
   const multiple = new Set(trees.map((t) => t.repoId)).size > 1;
-  const items = trees.filter(
-    (t) =>
-      (scope === "All" || sidebarGroup(t) !== "done") &&
-      [t.repo, t.title, branchLabel(t), t.base].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
-  );
+  const items = trees.filter((t) => [t.repo, t.title, branchLabel(t), t.base].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <section aria-label="Worktree list">
       <div className="flex items-center gap-1.5">
-        {["Unmerged", "All"].map((name) => (
+        {(["Unmerged", "All"] as const).map((name) => (
           <Button
             key={name}
             size="sm"
             variant="outline"
             className="rounded-full px-2.5 text-[13px] aria-pressed:border-transparent aria-pressed:bg-foreground/8 aria-pressed:shadow-none"
             aria-pressed={scope === name}
-            onClick={() => setScope(name)}
+            onClick={() => onScope(name)}
           >
             {name}
           </Button>
@@ -140,7 +148,7 @@ export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?:
           onChange={(e) => setQuery(e.target.value)}
         />
       )}
-      {!items.length && <p className="p-2 text-sm text-muted-foreground">No matching worktrees</p>}
+      {!items.length && (trees.length > 0 || query) && <p className="p-2 text-sm text-muted-foreground">No matching worktrees</p>}
       {Object.entries(groups).map(([key, title]) => {
         const rows = items.filter((t) => sidebarGroup(t) === key);
         return rows.length ? (

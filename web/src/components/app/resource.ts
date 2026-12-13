@@ -48,3 +48,48 @@ export async function writeApi(path: string, body?: object) {
   }
   return response.json();
 }
+
+const inboxEvents = new Set([
+  "checkout.changed",
+  "run.queued",
+  "run.started",
+  "run.finished",
+  "merge.state",
+  "report.updated",
+  "agent.started",
+  "agent.finished",
+  "stack.changed",
+  "diagram.updated",
+]);
+
+export function watchInbox(refresh: () => void) {
+  let timer: number | undefined;
+  function schedule() {
+    if (document.hidden || timer !== undefined) {
+      return;
+    }
+    timer = window.setTimeout(() => {
+      timer = undefined;
+      refresh();
+    }, 250);
+  }
+  const stream = typeof EventSource === "undefined" ? null : new EventSource("/api/v1/events");
+  if (stream) {
+    stream.addEventListener("message", (event) => {
+      if (inboxEvents.has(JSON.parse(event.data).type)) {
+        schedule();
+      }
+    });
+  }
+  // Git watchers can miss changes on remote filesystems.
+  const fallback = window.setInterval(schedule, 60000);
+  window.addEventListener("focus", schedule);
+  document.addEventListener("visibilitychange", schedule);
+  return () => {
+    stream?.close();
+    clearInterval(fallback);
+    clearTimeout(timer);
+    window.removeEventListener("focus", schedule);
+    document.removeEventListener("visibilitychange", schedule);
+  };
+}

@@ -86,6 +86,7 @@ export const demo: Story = {
       if (path.includes("/commits/")) {
         return readCommit(path, signal);
       }
+      path = path.replace(/\?scope=unmerged$/, "");
       return path.startsWith("agents/") ? data["agents/demo/output"] : (data[path] ?? []);
     },
     write: async (path) => {

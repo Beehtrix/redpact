@@ -8,7 +8,14 @@ export type Workspace = Pick<Project, "id" | "name"> & { repos: Pick<Project["re
 export type Tree = Pick<Row, "checkoutId" | "branch" | "repoId" | "repo" | "group" | "verdict" | "path" | "base" | "report" | "run"> &
   Partial<Pick<Row, "reasons" | "files" | "title" | "updatedAt">>;
 
+export type Scope = "Unmerged" | "All";
+export function isMerged(tree: Tree) {
+  return tree.group === "done" && !tree.reasons?.some((reason) => reason.kind === "pr_open");
+}
+
 export interface Navigation {
+  scope: Scope;
+  onScope: (scope: Scope) => void;
   page: Page | "Work";
   tree?: Tree;
   trees: Tree[];
