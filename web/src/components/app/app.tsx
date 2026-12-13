@@ -1,3 +1,5 @@
+import { Toaster } from "@/components/ui/sonner";
+import { InlineAlert } from "@/components/ui/alert";
 import { pointerFocus } from "@/lib/pointer-focus";
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
 import type { Graph } from "@/api/generated/git";
@@ -74,11 +76,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
     (path, signal) => read(scope === "Unmerged" ? path + "?scope=unmerged" : path, signal),
     [read, scope],
   );
-  const inbox = useResource<{ rows: Tree[]; warnings: string[] }>(
-    readInbox,
-    project ? "projects/" + escapeId(project.id) + "/inbox" : "",
-    revision,
-  );
+  const inbox = useResource<{ rows: Tree[] }>(readInbox, project ? "projects/" + escapeId(project.id) + "/inbox" : "", revision);
   // Older runtimes return every row even when a scope is requested.
   const trees = (inbox.data?.rows ?? []).filter((t) => scope === "All" || !isMerged(t));
   const repos = project?.repos?.filter((r) => r.known) ?? [];
@@ -129,7 +127,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   const navigation = { scope, onScope, page: activePage, tree, trees, navigate };
   function content() {
     if (projects.failed) {
-      return <p role="alert">Couldn’t load projects from Redpact.</p>;
+      return <InlineAlert>Couldn’t load projects from Redpact.</InlineAlert>;
     }
     if (projects.loading && !projects.data) {
       return <Spinner />;
@@ -139,7 +137,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
         <Spinner />
       ) : (
         <div className="flex flex-col items-start gap-3 p-5">
-          <p role="alert">Couldn’t open this {runId ? "run" : "report"} in its worktree.</p>
+          <InlineAlert>Couldn’t open this {runId ? "run" : "report"} in its worktree.</InlineAlert>
           <Button variant="outline" onClick={() => navigate("Inbox")}>
             Back to worktrees
           </Button>
@@ -150,7 +148,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
       return <ConnectRepository write={write} onConnected={connected} />;
     }
     if (failed) {
-      return <p role="alert">Couldn’t load {page.toLowerCase()} for this project.</p>;
+      return <InlineAlert>Couldn’t load {page.toLowerCase()} for this project.</InlineAlert>;
     }
     if (loading) {
       return <Spinner />;
@@ -178,6 +176,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
   }
   return (
     <TooltipProvider>
+      <Toaster theme={dark ? "dark" : "light"} />
       <SidebarProvider {...pointerFocus} className="h-dvh overflow-hidden md:max-lg:[--sidebar-width:12rem]! lg:[--sidebar-width:15rem]!">
         <AppSidebar
           {...navigation}
@@ -188,7 +187,6 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
           read={read}
           write={write}
           onConnected={connected}
-
           dark={dark}
           onDark={(value) => {
             if (read === readApi) {
@@ -210,7 +208,6 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
               initialRunId={runId || undefined}
               onRefresh={refresh}
               tree={tree}
-              warning={!!inbox.data?.warnings?.length}
               read={read}
               write={write}
               onRemoved={() => {
@@ -239,16 +236,13 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
               />
               <div
                 className={
-                  (activePage === "Git Graph" && graph.data) || (activePage === "Infrastructure" && project && !loading && !failed)
-                    ? "min-h-0 flex-1 overflow-auto text-sm"
-                    : "min-h-0 flex-1 overflow-auto p-5 text-sm"
+                  activePage === "Git Graph" && graph.data
+                    ? "min-h-0 flex-1 overflow-hidden text-sm"
+                    : activePage === "Infrastructure" && project && !loading && !failed
+                      ? "min-h-0 flex-1 overflow-auto text-sm"
+                      : "min-h-0 flex-1 overflow-auto p-5 text-sm"
                 }
               >
-                {inbox.data?.warnings?.length ? (
-                  <p role="status" className="mb-4 text-muted-foreground">
-                    Some worktrees couldn’t be loaded.
-                  </p>
-                ) : null}
                 {content()}
               </div>
             </div>

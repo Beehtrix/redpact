@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 import { useMemo, useState } from "react";
 import { Cloud, GitBranch } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -56,8 +57,8 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
   const columns = { gridTemplateColumns: width + "px minmax(324px,1fr) 138px 142px 82px" };
   const bound = (n: number) => resize(Math.max(20, Math.min(80, Math.round(n))));
   return (
-    <div className="flex h-full min-h-80 min-w-0 flex-col bg-background text-[13px]">
-      <div style={{ height: height + "%" }} className="shrink-0 overflow-auto">
+    <div className="flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-background text-[13px]">
+      <section aria-label="Commit history" tabIndex={0} style={{ height: height + "%" }} className="graph-scroll shrink-0 overflow-auto">
         <div style={{ minWidth: width + 686 }}>
           <div
             className="sticky top-0 z-10 grid h-7 items-center border-b bg-muted text-xs font-medium text-muted-foreground [&>span]:border-r [&>span]:px-2"
@@ -174,7 +175,7 @@ export function GitGraph({ graph, read = readApi }: { graph: Graph; read?: Read 
           </ol>
           {graph.truncated && <p className="p-2 text-xs text-muted-foreground">Older commits aren’t shown.</p>}
         </div>
-      </div>
+      </section>
       <div
         role="separator"
         tabIndex={0}
@@ -228,13 +229,13 @@ export function CommitDetail({
           </TabsTrigger>
         ))}
       </TabsList>
-      <TabsContent value="Changes" className="min-h-0 overflow-auto">
+      <TabsContent value="Changes" className="min-h-0 overflow-hidden">
         <CommitChanges key={path} path={path} read={read} />
       </TabsContent>
-      <TabsContent value="files" className="min-h-0 overflow-auto">
+      <TabsContent value="files" className="min-h-0 overflow-hidden">
         <FileViewer key={path} path={path} read={read} />
       </TabsContent>
-      <TabsContent value="Commit" className="flex flex-col gap-3 overflow-auto p-4">
+      <TabsContent value="Commit" className="graph-scroll min-h-0 flex flex-col gap-3 overflow-auto p-4">
         <h2 className="text-sm font-semibold wrap-anywhere">{commit.message}</h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 wrap-anywhere [&_dt]:text-muted-foreground">
           <dt>Author</dt>
@@ -264,7 +265,7 @@ function CommitChanges({ read, path }: RepositoryView) {
     return <p>Loading changes…</p>;
   }
   if (!changes.data) {
-    return <p role="alert">Couldn’t load changes.</p>;
+    return <InlineAlert>Couldn’t load changes.</InlineAlert>;
   }
   if (!changes.data.files?.length) {
     return <p>No changes</p>;
@@ -273,7 +274,7 @@ function CommitChanges({ read, path }: RepositoryView) {
   const file = files.find((item) => item.path === picked) ?? files[0];
   return (
     <CommitFiles entries={files} selected={file.path} onSelect={pick} truncated={changes.data.truncated}>
-      <FileDiff file={file} initial />
+      <FileDiff file={file} initial wrap />
     </CommitFiles>
   );
 }
@@ -288,7 +289,7 @@ export function FileViewer({ read, path }: RepositoryView) {
     return <p>Loading files…</p>;
   }
   if (!tree.data) {
-    return <p role="alert">Couldn’t load files.</p>;
+    return <InlineAlert>Couldn’t load files.</InlineAlert>;
   }
   if (!file) {
     return <p>No files</p>;
@@ -299,13 +300,13 @@ export function FileViewer({ read, path }: RepositoryView) {
         <h3 className="truncate border-b bg-muted/40 px-3 py-2 text-xs font-medium" title={file}>
           {file}
         </h3>
-        <div className="overflow-auto p-3 text-xs">
+        <div className="p-3 text-xs">
           {content.loading ? (
             "Loading file…"
           ) : !content.data?.lines ? (
             "File unavailable"
           ) : content.data.lines.length ? (
-            <pre>{content.data.lines.join("\n")}</pre>
+            <pre className="whitespace-pre-wrap wrap-anywhere">{content.data.lines.join("\n")}</pre>
           ) : (
             "Empty file"
           )}

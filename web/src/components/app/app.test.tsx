@@ -91,7 +91,8 @@ it("requests the reviewed version and target only on an explicit merge", async (
   expect(write).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Merge" }));
   expect(write).toHaveBeenCalledWith("checkouts/history:deliver", { version: 3, how: "merge", into: "main" });
-  await screen.findByText("Merge requested.");
+  const message = await screen.findByText("Merge requested.");
+  expect(message.closest("[data-sonner-toast]")).not.toBeNull();
 });
 it("starts a full run from the selected worktree menu", async () => {
   const write = vi.fn(async () => ({ id: "demo" }));
@@ -524,4 +525,20 @@ it("keeps the long HTML example mounted when opening the Agent panel", async () 
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   expect(await screen.findByRole("textbox", { name: "Question" })).toBeDefined();
   expect(screen.getByTitle("Work report")).toBe(frame);
+});
+
+it("keeps partial worktree warnings out of both the overview and graph", async () => {
+  render(
+    <Dashboard
+      read={async (path, signal) => {
+        const value = await stories.Overview.args!.read!(path, signal);
+        return path.includes("/inbox") ? { ...(value as object), warnings: ["missing checkout"] } : value;
+      }}
+    />,
+  );
+  await screen.findByText(/Work report · v3/);
+  expect(screen.queryByText(/Some worktrees/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Git Graph" }));
+  await screen.findByRole("list", { name: "Git graph" });
+  expect(screen.queryByText(/Some worktrees/)).toBeNull();
 });

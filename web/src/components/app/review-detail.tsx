@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { InlineAlert } from "@/components/ui/alert";
 // Reviews split view adapted from github.com/ln-dev7/circle (MIT, licenses/circle.txt).
 import { useState, useEffect, useRef } from "react";
 import { WorktreeHeader } from "./worktree-header";
@@ -20,7 +22,6 @@ export function ReviewDetail({
   initialRunId,
   chatStore,
   onRefresh,
-  warning,
   tree,
   read,
   write,
@@ -29,7 +30,6 @@ export function ReviewDetail({
   initialRunId?: string;
   chatStore?: ReturnType<typeof createChatStore>;
   onRefresh?: () => void;
-  warning: boolean;
   tree: Tree;
   read: Read;
   write: Write;
@@ -42,7 +42,6 @@ export function ReviewDetail({
   const [started, setStarted] = useState<string[]>([]);
   const [history, setHistory] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState<{ delivery: Delivery; previous?: View }>();
   const [previousRun, setPreviousRun] = useState<string | null>();
@@ -117,12 +116,13 @@ export function ReviewDetail({
   }, [waiting, running, merging, run.data?.status]);
   async function act(action: () => Promise<unknown>, success: string) {
     setBusy(true);
-    setNotice("");
     try {
       await action();
-      setNotice(success);
+      if (success) {
+        toast.success(success, { id: tree.checkoutId + success });
+      }
     } catch {
-      setNotice("Couldn’t complete the action. Check the worktree and try again.");
+      toast.error("Couldn’t complete the action. Check the worktree and try again.");
     } finally {
       setBusy(false);
     }
@@ -211,19 +211,13 @@ export function ReviewDetail({
           }, "")
         }
       />
-      {warning && <p role="status">Some worktrees couldn’t be loaded.</p>}
+
       {retry && (
-        <p role="alert" className="bg-danger-surface px-3 py-2 text-sm text-destructive wrap-anywhere">
+        <InlineAlert className="mx-3 mt-2 w-auto">
           {delivery?.detail || delivery?.reason?.replaceAll("_", " ") || "Couldn’t merge this branch."}
           {!!delivery?.conflicts?.length && " · " + delivery.conflicts.join(", ")}
-        </p>
+        </InlineAlert>
       )}
-      {notice && !(notice === "Merge requested." && (settled || retry)) && (
-        <p role="status" className="bg-accent px-7 py-2 text-sm text-accent-foreground">
-          {notice}
-        </p>
-      )}
-
       <Tabs
         value={tab}
         onValueChange={(name) => {

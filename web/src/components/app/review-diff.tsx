@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 // Adapted from ln-dev7/circle components/common/reviews/review-diff.tsx (MIT, licenses/circle.txt).
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -48,16 +49,13 @@ export function ReviewDiff({
     }
     node?.scrollIntoView?.({ block: "start" });
   }
-  if (changes.failed || changes.loading || !changes.data?.files?.length) {
+  if (changes.failed) {
+    return <InlineAlert>Couldn’t load changes.</InlineAlert>;
+  }
+  if (changes.loading || !changes.data?.files?.length) {
     return (
       <p className="p-4">
-        {changes.failed
-          ? "Couldn’t load changes."
-          : changes.loading
-            ? "Loading changes…"
-            : changes.data?.truncated
-              ? "Showing part of the changes."
-              : "No changes"}
+        {changes.loading ? "Loading changes…" : changes.data?.truncated ? "Showing part of the changes." : "No changes"}
       </p>
     );
   }

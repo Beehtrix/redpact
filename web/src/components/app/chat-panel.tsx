@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 // Adapted from ln-dev7/circle, components/common/agent/agent-chat (MIT, licenses/circle.txt).
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
@@ -130,7 +131,7 @@ export function ChatPanel({
             <Answer read={read} record={record} />
           </div>
         ))}
-        {error && <p role="alert">Couldn’t send your question. Check the report and agent connection.</p>}
+        {error && <InlineAlert>Couldn’t send your question. Check the report and agent connection.</InlineAlert>}
       </div>
       <form
         className="m-3 flex shrink-0 items-end gap-1 rounded-[22px] border bg-card p-1.5 shadow-xs focus-within:border-foreground/30"
@@ -228,15 +229,15 @@ function Answer({ read, record }: { read: Read; record: AgentRecord }) {
     .map((item) => item.text)
     .join("\n");
   return (
-    <p>
+    <div>
       {text}
-      {output.failed || status.failed || final.failed
-        ? "Couldn’t load the reply."
-        : running
-          ? " …"
-          : !text && !output.loading && !final.loading
-            ? "No reply received."
-            : null}
-    </p>
+      {output.failed || status.failed || final.failed ? (
+        <InlineAlert>Couldn’t load the reply.</InlineAlert>
+      ) : running ? (
+        " …"
+      ) : !text && !output.loading && !final.loading ? (
+        "No reply received."
+      ) : null}
+    </div>
   );
 }

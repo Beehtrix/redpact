@@ -34,6 +34,7 @@ it("shows a compact history with persistent detail tabs and keyboard navigation"
   const { graph, read } = await import("./git-data");
   render(<GitGraph graph={graph} read={read} />);
   expect(screen.getByText("Description")).toBeDefined();
+  expect(screen.getByRole("region", { name: "Commit history" }).tabIndex).toBe(0);
   expect(screen.getByRole("separator", { name: "History height" })).toBeDefined();
   const first = screen.getByRole("button", { name: /Restore the selected run/ });
   expect(first.getAttribute("aria-pressed")).toBe("true");

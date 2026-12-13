@@ -33,12 +33,14 @@ function compare(file: FileChange) {
 export function FileDiff({
   file,
   initial,
+  wrap = false,
   stat,
   reviewed,
   onReview,
 }: {
   file: FileChange;
   initial: boolean;
+  wrap?: boolean;
   stat?: FileStat;
   reviewed?: boolean;
   onReview?: (checked: boolean) => void;
@@ -89,8 +91,8 @@ export function FileDiff({
         (!chunks ? (
           <p className="border-t p-3 text-muted-foreground">Preview unavailable for binary or large changes.</p>
         ) : (
-          <div className="overflow-auto border-t font-mono text-xs leading-5">
-            <div className="min-w-max">
+          <div className={`border-t font-mono text-xs leading-5 ${wrap ? "" : "overflow-x-auto"}`}>
+            <div className={wrap ? "[&_span]:shrink-0" : "min-w-max"}>
               {chunks.map((chunk) => {
                 const Tag = chunk.added ? "ins" : chunk.removed ? "del" : "div";
                 const skip = !full && !chunk.added && !chunk.removed && chunk.count > 6;
@@ -124,7 +126,9 @@ export function FileDiff({
                             {chunk.removed ? "" : chunk.after + i}
                           </span>
                           <span className="w-6 pl-2 select-none">{chunk.added ? "+" : chunk.removed ? "−" : " "}</span>
-                          <code className="pr-5 whitespace-pre">{chunk.value[i]}</code>
+                          <code className={wrap ? "min-w-0 pr-2 whitespace-pre-wrap wrap-anywhere" : "pr-5 whitespace-pre"}>
+                            {chunk.value[i]}
+                          </code>
                         </div>
                       ),
                     )}

@@ -99,12 +99,12 @@ export function CommitFiles({
     );
   }
   return (
-    <div className="grid h-full min-w-0 grid-rows-[minmax(5rem,32%)_minmax(8rem,1fr)] text-sm sm:grid-cols-[clamp(14rem,26%,23rem)_minmax(0,1fr)] sm:grid-rows-1">
-      <nav aria-label="Commit files" className="overflow-auto border-b bg-sidebar/50 py-1 sm:border-r sm:border-b-0">
+    <div className="grid h-full min-w-0 grid-rows-[32%_minmax(0,1fr)] text-sm sm:grid-cols-[clamp(14rem,26%,23rem)_minmax(0,1fr)] sm:grid-rows-1">
+      <nav aria-label="Commit files" className="graph-scroll min-w-0 overflow-auto border-b bg-sidebar/50 py-1 sm:border-r sm:border-b-0">
         {renderFolder(root)}
         {truncated && <p className="p-2 text-xs text-muted-foreground">Some files aren’t shown.</p>}
       </nav>
-      <div className="min-w-0 overflow-auto p-2" key={selected}>
+      <div className="graph-scroll min-w-0 overflow-auto p-2" key={selected}>
         {children}
       </div>
     </div>

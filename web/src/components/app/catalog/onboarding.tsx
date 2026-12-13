@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 import { useState } from "react";
 import { Check, CircleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -51,11 +52,7 @@ export function Setup({ tests, existing = false, onApplied }: { tests: SetupChec
             </Button>
           ) : (
             <FieldGroup>
-              {broken && (
-                <p role="alert" className="text-destructive">
-                  Fix commands that couldn’t run before applying settings.
-                </p>
-              )}
+              {broken && <InlineAlert>Fix commands that couldn’t run before applying settings.</InlineAlert>}
               {!broken && count > 0 && (
                 <Field orientation="horizontal">
                   <FieldLabel>
@@ -133,11 +130,7 @@ export function GetStarted({ dockerAvailable = true, tests }: { dockerAvailable?
       )}
       {step === 3 && <Setup tests={tests} onApplied={() => setStep(4)} />}
       {step === 4 && <p className="text-muted-foreground">{path} is configured for testing.</p>}
-      {error && (
-        <p role="alert" className="text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <InlineAlert>{error}</InlineAlert>}
       {step < 3 && (
         <div className="flex justify-end gap-2">
           {step > 0 && (

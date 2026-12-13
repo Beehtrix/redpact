@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -161,7 +162,7 @@ export function ReviewOverview({
             ) : view?.summary ? (
               <Report view={view} hasTitle={!!title} tree={tree} read={read} open={open} />
             ) : failed ? (
-              "Couldn’t load the report."
+              <InlineAlert>Couldn’t load the report.</InlineAlert>
             ) : loading ? (
               "Loading report…"
             ) : (
@@ -324,9 +325,9 @@ function RequestChanges({ submit }: { submit: (body: string) => Promise<void> })
     return (
       <>
         {state === "sent" && (
-          <span role="status" className="self-center text-xs">
+          <InlineAlert success className="w-auto py-1">
             Request sent
-          </span>
+          </InlineAlert>
         )}
         <Button size="sm" variant="outline" onClick={() => setState("open")}>
           Request changes
@@ -360,11 +361,7 @@ function RequestChanges({ submit }: { submit: (body: string) => Promise<void> })
         <FieldLabel htmlFor="changes-request">What needs to change?</FieldLabel>
         <Textarea id="changes-request" value={draft} disabled={pending} onChange={(e) => setDraft(e.currentTarget.value)} />
       </Field>
-      {state === "failed" && (
-        <p role="alert" className="text-sm text-destructive">
-          Couldn’t send the request.
-        </p>
-      )}
+      {state === "failed" && <InlineAlert>Couldn’t send the request.</InlineAlert>}
       <div className="flex justify-end gap-2">
         <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setState("idle")}>
           Cancel
