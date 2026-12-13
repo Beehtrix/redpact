@@ -1,3 +1,4 @@
+import { longReport } from "./long-report";
 import { page, type Story, demo } from "./preview";
 import { rows } from "../review-examples";
 
@@ -82,16 +83,20 @@ summary { color:var(--rp-fg); font-size:14px; font-weight:500 }
 <button data-file="web/src/run-list.tsx">View run-list.tsx</button>
 </details>`;
 
-export const HtmlReport: Story = {
-  args: {
-    ...demo.args,
-    read: async (path, signal) => {
-      const value = await demo.args!.read!(path, signal);
-      if (path === "reports/history") {
-        const view = value as { summary: object };
-        return { ...view, summary: { ...view.summary, format: "html", text: description } };
-      }
-      return value;
+function htmlStory(text: string): Story {
+  return {
+    args: {
+      ...demo.args,
+      read: async (path, signal) => {
+        const value = await demo.args!.read!(path, signal);
+        if (path === "reports/history") {
+          const view = value as { summary: object };
+          return { ...view, summary: { ...view.summary, format: "html", text } };
+        }
+        return value;
+      },
     },
-  },
-};
+  };
+}
+export const HtmlReport = htmlStory(longReport);
+export const ShortHtmlReport = htmlStory(description);
