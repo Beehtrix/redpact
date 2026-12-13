@@ -38,7 +38,15 @@ func (h *handler) projectStack(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *handler) projectInbox(w http.ResponseWriter, r *http.Request) {
+	scope := r.URL.Query().Get("scope")
+	if scope != "" && scope != "all" && scope != "unmerged" {
+		writeError(w, http.StatusBadRequest, "invalid_request", "unknown inbox scope")
+		return
+	}
 	v, err := h.Repos.Inbox(r.Context(), r.PathValue("project"))
+	if err == nil && scope == "unmerged" {
+		v = v.Unmerged()
+	}
 	writeGit(w, v, err)
 }
 

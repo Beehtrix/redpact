@@ -123,7 +123,7 @@ export const GroupIdle = "idle";
  */
 export const GroupUnsubmitted = "unsubmitted";
 /**
- * GroupDone: merged.
+ * GroupDone: merged or delivered as an open pull request.
  */
 export const GroupDone = "done";
 export type Group = typeof GroupNeedsYou | typeof GroupBlocked | typeof GroupInProgress | typeof GroupIdle | typeof GroupUnsubmitted | typeof GroupDone;

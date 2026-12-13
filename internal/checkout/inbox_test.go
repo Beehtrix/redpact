@@ -337,3 +337,15 @@ func TestKindPerVerdictReason(t *testing.T) {
 		}
 	}
 }
+
+func TestMergedBranchWithNewWork(t *testing.T) {
+	for _, it := range []Item{
+		{Landed: true, Uncommitted: &Uncommitted{Files: 1}},
+		{Report: report("merged"), Ahead: ptr(1)},
+		{Delivery: delivery(evidence.DeliveryStateMerged), Uncommitted: &Uncommitted{Files: 1}},
+	} {
+		if got := Classify(it, nil, nil); got.Group != GroupUnsubmitted {
+			t.Errorf("new work classified as %s", got.Group)
+		}
+	}
+}

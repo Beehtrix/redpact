@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
@@ -26,6 +27,7 @@ func TestGitEndpoints(t *testing.T) {
 		{"/api/v1/projects/r1/stack", 200, `{"projectId":"r1","services":[]}`},
 		{"/api/v1/projects/nope/stack", 404, `"not_found"`},
 		{"/api/v1/projects/r1/inbox", 200, `{"projectId":"r1","counts":{},"rows":[],"warnings":[]}`},
+		{"/api/v1/projects/r1/inbox?scope=unknown", 400, `"invalid_request"`},
 		{"/api/v1/projects/nope/inbox", 404, `"not_found"`},
 		{"/api/v1/repos/r1/work", 200, `{"repo":"r1","base":"main","items":[],"warnings":[]}`},
 		{"/api/v1/repos/nope/work", 404, `"not_found"`},
@@ -107,6 +109,15 @@ func (fakeRepos) Stack(_ context.Context, id string) (checkout.Stack, error) {
 }
 
 func (fakeRepos) Inbox(_ context.Context, id string) (checkout.Inbox, error) {
+	if id == "tracked" {
+		in := checkout.NewInbox(id, []checkout.Row{
+			{Item: checkout.Item{Branch: "done"}, Group: checkout.GroupDone, Reasons: []checkout.Reason{{Kind: checkout.KindMerged}}},
+			{Item: checkout.Item{Branch: "pr"}, Group: checkout.GroupDone, Reasons: []checkout.Reason{{Kind: checkout.KindPROpen}}},
+			{Item: checkout.Item{Branch: "new"}, Group: checkout.GroupUnsubmitted},
+		})
+		in.Warnings = []string{"offline"}
+		return in, nil
+	}
 	if id != "r1" {
 		return checkout.Inbox{}, checkout.ErrNotFound
 	}
@@ -171,4 +182,23 @@ func (fakeRepos) Tests(_ context.Context, id string) (config.Listing, error) {
 		return config.Listing{}, checkout.ErrNotFound
 	}
 	return config.List([]byte(`{"tests": {"unit": {"mode": "in-process", "command": "go test ./..."}}}`)), nil
+}
+
+func TestInboxScope(t *testing.T) {
+	s := newServer(t, nil)
+	for _, tt := range []struct {
+		query string
+		done  int
+	}{{"", 2}, {"?scope=all", 2}, {"?scope=unmerged", 1}} {
+		t.Run(tt.query, func(t *testing.T) {
+			resp := s.do(t, "GET", "/api/v1/projects/tracked/inbox"+tt.query, "", nil)
+			var in checkout.Inbox
+			if err := json.Unmarshal([]byte(readBody(t, resp)), &in); err != nil {
+				t.Fatal(err)
+			}
+			if resp.StatusCode != 200 || in.ProjectID != "tracked" || len(in.Warnings) != 1 || len(in.Rows) != tt.done+1 || in.Counts[checkout.GroupDone] != tt.done || in.Counts[checkout.GroupUnsubmitted] != 1 || in.Rows[0].Branch != "new" || (tt.done == 1 && in.Rows[1].Branch != "pr") {
+				t.Fatalf("unexpected inbox: %+v", in)
+			}
+		})
+	}
 }
