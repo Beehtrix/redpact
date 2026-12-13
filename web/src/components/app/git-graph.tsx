@@ -1,3 +1,4 @@
+import { SourceCode } from "./source-code";
 import { InlineAlert } from "@/components/ui/alert";
 import { useMemo, useState } from "react";
 import { Cloud, GitBranch } from "lucide-react";
@@ -300,13 +301,13 @@ export function FileViewer({ read, path }: RepositoryView) {
         <h3 className="truncate border-b bg-muted/40 px-3 py-2 text-xs font-medium" title={file}>
           {file}
         </h3>
-        <div className="p-3 text-xs">
+        <div className="text-xs">
           {content.loading ? (
             "Loading file…"
           ) : !content.data?.lines ? (
             "File unavailable"
           ) : content.data.lines.length ? (
-            <pre className="whitespace-pre-wrap wrap-anywhere">{content.data.lines.join("\n")}</pre>
+            <SourceCode path={file} lines={content.data.lines} />
           ) : (
             "Empty file"
           )}

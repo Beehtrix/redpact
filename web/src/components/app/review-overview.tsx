@@ -1,8 +1,7 @@
+import { FileIcon } from "./file-icon";
 import { InlineAlert } from "@/components/ui/alert";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Field, FieldLabel } from "@/components/ui/field";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -19,8 +18,6 @@ import {
   ChevronDown,
   ArrowLeft,
   ArrowUpRight,
-  MessagesSquare,
-  FileCode2,
   FlaskConical,
   CircleDashed,
   CircleCheck,
@@ -47,7 +44,6 @@ type ReportView = Pick<View, "summary" | "version"> &
 
 export function ReviewOverview({
   read,
-  onRequestChanges,
   onVersionChange,
   selectedVersion,
   tree,
@@ -63,7 +59,6 @@ export function ReviewOverview({
   read?: Read;
   selectedVersion?: number;
   onVersionChange?: (version: number) => void;
-  onRequestChanges?: (body: string) => Promise<void>;
   tree: Tree;
   view?: ReportView | null;
   title: string;
@@ -71,7 +66,7 @@ export function ReviewOverview({
 
   statusLabel?: string;
   tests: number;
-  open: (name: "Tests" | "Chat" | "Diff", file?: string) => void;
+  open: (name: "Tests" | "Diff", file?: string) => void;
   loading: boolean;
   failed?: boolean;
 }) {
@@ -170,17 +165,6 @@ export function ReviewOverview({
             )}
           </div>
 
-          {view?.summary && !older && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button variant="ghost" size="sm" onClick={() => open("Chat")}>
-                <MessagesSquare className="size-4" />
-                Ask about this report
-              </Button>
-              {onRequestChanges && view.state === "review" && !view.summary.stale && (
-                <RequestChanges key={view.version} submit={onRequestChanges} />
-              )}
-            </div>
-          )}
           <section className="mt-8 flex flex-col gap-4 text-sm">
             <div className="flex items-center gap-2 text-muted-foreground">
               <h2 className="font-medium">Activity</h2>
@@ -261,7 +245,7 @@ function FilesPanel({ tree, count, open }: { tree: Tree; count?: number; open: (
           onClick={() => open("Diff", file.path)}
           className="flex w-full items-center gap-1.5 rounded-md py-1.5 text-xs hover:bg-accent"
         >
-          <FileCode2 className="size-3.5 shrink-0 text-muted-foreground" />
+          <FileIcon path={file.path} />
           <span className="min-w-0 flex-1 truncate text-left">{labels[i]}</span>
           {file.insertions > 0 && <span className="text-success">+{file.insertions}</span>}
           {file.deletions > 0 && <span className="text-destructive">−{file.deletions}</span>}
@@ -315,61 +299,5 @@ function Report({
         </div>
       )}
     </article>
-  );
-}
-
-function RequestChanges({ submit }: { submit: (body: string) => Promise<void> }) {
-  const [draft, setDraft] = useState("");
-  const [state, setState] = useState<"idle" | "open" | "sending" | "sent" | "failed">("idle");
-  if (state === "idle" || state === "sent") {
-    return (
-      <>
-        {state === "sent" && (
-          <InlineAlert success className="w-auto py-1">
-            Request sent
-          </InlineAlert>
-        )}
-        <Button size="sm" variant="outline" onClick={() => setState("open")}>
-          Request changes
-        </Button>
-      </>
-    );
-  }
-  const pending = state === "sending";
-  async function send() {
-    if (!draft.trim() || pending) {
-      return;
-    }
-    setState("sending");
-    try {
-      await submit(draft.trim());
-      setState("sent");
-      setDraft("");
-    } catch {
-      setState("failed");
-    }
-  }
-  return (
-    <form
-      className="flex w-full flex-col gap-2"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void send();
-      }}
-    >
-      <Field>
-        <FieldLabel htmlFor="changes-request">What needs to change?</FieldLabel>
-        <Textarea id="changes-request" value={draft} disabled={pending} onChange={(e) => setDraft(e.currentTarget.value)} />
-      </Field>
-      {state === "failed" && <InlineAlert>Couldn’t send the request.</InlineAlert>}
-      <div className="flex justify-end gap-2">
-        <Button type="button" size="sm" variant="ghost" disabled={pending} onClick={() => setState("idle")}>
-          Cancel
-        </Button>
-        <Button type="submit" size="sm" disabled={pending || !draft.trim()}>
-          {pending ? "Sending…" : "Send request"}
-        </Button>
-      </div>
-    </form>
   );
 }

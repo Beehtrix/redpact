@@ -10,7 +10,7 @@ it("keeps a draft available when a question fails to send", async () => {
   render(<SendFailed />);
   fireEvent.keyDown(screen.getByRole("button", { name: "Suggested questions" }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitem", { name: "Check risks" }));
-  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
   expect(await screen.findByRole("alert")).toBeDefined();
   expect(screen.getByDisplayValue(/Which changes/)).toBeDefined();
 });

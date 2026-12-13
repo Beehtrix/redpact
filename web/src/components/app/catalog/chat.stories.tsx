@@ -4,7 +4,7 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { ChatPanel } from "../chat-panel";
 
-function Conversation({ mode }: { mode: "reply" | "running" | "failed" | "unavailable" }) {
+function Conversation({ mode }: { mode: "requested" | "reply" | "running" | "failed" | "unavailable" }) {
   const [open, setOpen] = useState(true);
   const id = useRef(0);
   return (
@@ -31,9 +31,11 @@ function Conversation({ mode }: { mode: "reply" | "running" | "failed" | "unavai
               {
                 kind: "text",
                 text:
-                  mode === "running"
-                    ? "Checking the selected run"
-                    : "The selected run is restored after refresh. If it no longer exists, the latest run opens instead.",
+                  mode === "requested"
+                    ? "Change request recorded."
+                    : mode === "running"
+                      ? "Checking the selected run"
+                      : "The selected run is restored after refresh. If it no longer exists, the latest run opens instead.",
               },
             ];
           }}
@@ -59,10 +61,19 @@ type Story = StoryObj<typeof meta>;
 const ask: NonNullable<Story["play"]> = async ({ canvas, userEvent }) => {
   await userEvent.click(canvas.getByRole("button", { name: "Suggested questions" }));
   await userEvent.click(await screen.findByRole("menuitem", { name: "Summarize changes" }));
-  await userEvent.click(canvas.getByRole("button", { name: "Send question" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Send message" }));
 };
 export const Empty: Story = {};
 export const ConversationStarted: Story = { play: ask };
 export const Replying: Story = { args: { mode: "running" }, play: ask };
 export const SendFailed: Story = { args: { mode: "failed" }, play: ask };
 export const ReplyUnavailable: Story = { args: { mode: "unavailable" }, play: ask };
+
+export const ChangeRequest: Story = {
+  args: { mode: "requested" },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("textbox", { name: "Message" }), "Add a test for expired runs.");
+    await userEvent.click(canvas.getByRole("button", { name: "Send message" }));
+    await canvas.findByText("Change request recorded.");
+  },
+};

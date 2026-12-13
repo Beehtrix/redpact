@@ -40,6 +40,8 @@ export function createChatStore() {
 
 export function ChatPanel({
   chatStore,
+  reportVersion,
+  earlierVersion = false,
   disabled = false,
   read,
   write,
@@ -48,6 +50,8 @@ export function ChatPanel({
   onSent,
 }: {
   disabled?: boolean;
+  reportVersion?: number;
+  earlierVersion?: boolean;
   chatStore?: ReturnType<typeof createChatStore>;
   read: Read;
   write: Write;
@@ -58,9 +62,10 @@ export function ChatPanel({
   const [expanded, setExpanded] = useState(false);
   const [local] = useState(createChatStore);
   const store = chatStore ?? local;
-  const { draft, messages, busy, error } = useSyncExternalStore(store.subscribe, () => store.get(path));
+  const conversation = path + "@" + reportVersion;
+  const { draft, messages, busy, error } = useSyncExternalStore(store.subscribe, () => store.get(conversation));
   function setDraft(value: string) {
-    store.update(path, { draft: value, error: false });
+    store.update(conversation, { draft: value, error: false });
   }
   const input = useRef<HTMLTextAreaElement>(null);
   const log = useRef<HTMLDivElement>(null);
@@ -70,13 +75,13 @@ export function ChatPanel({
     if (!message || busy || disabled) {
       return;
     }
-    store.update(path, { busy: true, error: false });
+    store.update(conversation, { busy: true, error: false });
     try {
       const record = (await write(path + "/questions", { message, session: last?.session ?? "" })) as AgentRecord;
-      store.update(path, { messages: [...messages, { ...record, message }], draft: "", busy: false });
+      store.update(conversation, { messages: [...messages, { ...record, message }], draft: "", busy: false });
       onSent();
     } catch {
-      store.update(path, { busy: false, error: true });
+      store.update(conversation, { busy: false, error: true });
     }
   }
   useEffect(() => {
@@ -128,10 +133,10 @@ export function ChatPanel({
         {messages.map((record) => (
           <div key={record.id} className="flex flex-col gap-4">
             <p className="max-w-[90%] self-end rounded-lg rounded-br-sm bg-accent px-4 py-2 text-accent-foreground">{record.message}</p>
-            <Answer read={read} record={record} />
+            <Answer read={read} record={record} onFinished={onSent} />
           </div>
         ))}
-        {error && <InlineAlert>Couldn’t send your question. Check the report and agent connection.</InlineAlert>}
+        {error && <InlineAlert>Couldn’t send your message. Check the report and agent connection.</InlineAlert>}
       </div>
       <form
         className="m-3 flex shrink-0 items-end gap-1 rounded-[22px] border bg-card p-1.5 shadow-xs focus-within:border-foreground/30"
@@ -143,8 +148,8 @@ export function ChatPanel({
         <Textarea
           ref={input}
           rows={1}
-          aria-label="Question"
-          placeholder="Ask a question…"
+          aria-label="Message"
+          placeholder={earlierVersion ? "Select the latest report to chat" : "Ask or request a change…"}
           disabled={busy || disabled}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -194,7 +199,7 @@ export function ChatPanel({
           variant={draft.trim() ? "default" : "outline"}
           className="rounded-full"
           type="submit"
-          aria-label="Send question"
+          aria-label="Send message"
           disabled={busy || disabled || !draft.trim()}
         >
           <ArrowUp />
@@ -203,7 +208,7 @@ export function ChatPanel({
     </aside>
   );
 }
-function Answer({ read, record }: { read: Read; record: AgentRecord }) {
+function Answer({ read, record, onFinished }: { read: Read; record: AgentRecord; onFinished: () => void }) {
   const [revision, setRevision] = useState(0);
   const output = useResource<AgentItem[]>(read, "agents/" + encodeURIComponent(record.id) + "/output", revision);
   const status = useResource<AgentRecord[]>(
@@ -212,6 +217,13 @@ function Answer({ read, record }: { read: Read; record: AgentRecord }) {
     revision,
   );
   const running = (status.data?.find((a) => a.id === record.id) ?? record).state === "running";
+  const completed = useRef(false);
+  useEffect(() => {
+    if (record.state === "running" && !running && !completed.current) {
+      completed.current = true;
+      onFinished();
+    }
+  }, [record.state, running, onFinished]);
   useEffect(() => {
     if (!running || status.failed || output.failed) {
       return;

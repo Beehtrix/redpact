@@ -128,14 +128,14 @@ export function ReviewDetail({
     }
   }
   const base = view?.facts.base ?? tree.base;
-  const reason =
-    viewingVersion !== undefined && viewingVersion !== view?.version
-      ? "Select the latest report to merge."
-      : failed
-        ? "Couldn’t refresh the worktree."
-        : settled || merging || (!view && report.loading)
-          ? ""
-          : mergeBlocker(view, verdict?.state, base, tree.branch, running);
+  const earlierVersion = viewingVersion !== undefined && viewingVersion !== view?.version;
+  const reason = earlierVersion
+    ? "Select the latest report to merge."
+    : failed
+      ? "Couldn’t refresh the worktree."
+      : settled || merging || (!view && report.loading)
+        ? ""
+        : mergeBlocker(view, verdict?.state, base, tree.branch, running);
   const ready = !reason && !waiting && !settled && !merging && (view?.state === "review" || retry);
   const statusLabel = failed
     ? "Unavailable"
@@ -173,11 +173,7 @@ export function ReviewDetail({
       }
     }, "Full test run requested.");
   }
-  function open(name: "Tests" | "Chat" | "Diff", filePath = "") {
-    if (name === "Chat") {
-      setChat(true);
-      return;
-    }
+  function open(name: "Tests" | "Diff", filePath = "") {
     if (name === "Diff") {
       setFile(filePath);
       setTab(name);
@@ -253,15 +249,6 @@ export function ReviewDetail({
               onVersionChange={setViewingVersion}
               selectedVersion={viewingVersion}
               read={read}
-              onRequestChanges={
-                view?.id
-                  ? async (body) => {
-                      await write("reports/" + encodeURIComponent(view.id) + "/changeRequests", { body });
-                      setRevision((n) => n + 1);
-                      onRefresh?.();
-                    }
-                  : undefined
-              }
               tree={{ ...tree, report: ref }}
               view={view}
               statusLabel={statusLabel}
@@ -304,13 +291,18 @@ export function ReviewDetail({
           </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
             <ChatPanel
-              disabled={!view?.summary}
+              disabled={!view?.summary || earlierVersion}
+              earlierVersion={earlierVersion}
               chatStore={chatStore}
+              reportVersion={view?.version}
               read={read}
               write={write}
               path={path}
               onClose={() => setChat(false)}
-              onSent={() => setRevision((n) => n + 1)}
+              onSent={() => {
+                setRevision((n) => n + 1);
+                onRefresh?.();
+              }}
             />
           </div>
         </div>

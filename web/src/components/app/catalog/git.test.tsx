@@ -16,7 +16,12 @@ it("opens a file at a commit and escapes each path segment", async () => {
   const read = vi.fn(async (path: string) => (path.endsWith("/tree") ? { paths: ["src/a #1.ts"] } : { lines: ["const count = 2"] }));
   render(<FileViewer read={read} path="repos/demo/commits/abc" />);
   fireEvent.click(await screen.findByRole("button", { name: "src/a #1.ts" }));
-  expect(await screen.findByText("const count = 2")).toBeDefined();
+  const line = await screen.findByRole("button", { name: "Line 1" });
+  fireEvent.click(line);
+  expect(line.getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByText("const").className).toContain("keyword");
+  expect(line.parentElement?.textContent).toContain("const count = 2");
+  expect(screen.getByRole("button", { name: "src" }).querySelector("img")?.getAttribute("src")).toBeTruthy();
   expect(read).toHaveBeenCalledWith("repos/demo/commits/abc/files/src/a%20%231.ts", expect.anything());
 });
 

@@ -16,7 +16,7 @@ it("restores a draft after visiting another worktree and prevents questions with
   render(<Dashboard />);
   await screen.findByText(/Work report · v3/);
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Question" }), { target: { value: "Pending question" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Pending question" } });
   fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
   expect(screen.getByRole("button", { name: "Agent" }).hasAttribute("disabled")).toBe(true);
   fireEvent.click(screen.getByRole("button", { name: "feat/run-history" }));
