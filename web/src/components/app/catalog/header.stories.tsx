@@ -1,11 +1,12 @@
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+
 import { WorktreeHeader } from "../worktree-header";
 import { rows } from "../review-examples";
 import { SidebarPreview } from "../sidebar-preview";
 
 function Preview({ status, index = 0 }: { status: string; index?: number }) {
-  const [message, setMessage] = useState("");
   return (
     <SidebarPreview trees={rows} collapsed>
       <WorktreeHeader
@@ -15,17 +16,13 @@ function Preview({ status, index = 0 }: { status: string; index?: number }) {
         busy={status === "Merging…"}
         running={status === "Tests running"}
         canRemove={false}
-        runAll={() => setMessage("Full test run requested.")}
-        onHistory={() => setMessage("Run history selected.")}
-        onCopy={(_, text) => setMessage(text)}
-        onReveal={() => setMessage("Folder requested.")}
-        onRemove={() => setMessage("Removed.")}
+        runAll={() => toast.success("Full test run requested.")}
+        onHistory={() => toast.success("Run history selected.")}
+        onCopy={(_, text) => toast.success(text)}
+        onReveal={() => toast.success("Folder requested.")}
+        onRemove={() => toast.success("Removed.")}
       />
-      {message && (
-        <p role="status" className="p-3 text-sm text-muted-foreground">
-          {message}
-        </p>
-      )}
+      <Toaster />
     </SidebarPreview>
   );
 }

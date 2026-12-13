@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { InlineAlert } from "@/components/ui/alert";
 // Reviews split view adapted from github.com/ln-dev7/circle (MIT, licenses/circle.txt).
 import { useState, useEffect, useRef } from "react";
 import { WorktreeHeader } from "./worktree-header";
@@ -20,7 +22,6 @@ export function ReviewDetail({
   initialRunId,
   chatStore,
   onRefresh,
-  warning,
   tree,
   read,
   write,
@@ -29,7 +30,6 @@ export function ReviewDetail({
   initialRunId?: string;
   chatStore?: ReturnType<typeof createChatStore>;
   onRefresh?: () => void;
-  warning: boolean;
   tree: Tree;
   read: Read;
   write: Write;
@@ -42,7 +42,6 @@ export function ReviewDetail({
   const [started, setStarted] = useState<string[]>([]);
   const [history, setHistory] = useState(false);
   const [revision, setRevision] = useState(0);
-  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState<{ delivery: Delivery; previous?: View }>();
   const [previousRun, setPreviousRun] = useState<string | null>();
@@ -117,25 +116,26 @@ export function ReviewDetail({
   }, [waiting, running, merging, run.data?.status]);
   async function act(action: () => Promise<unknown>, success: string) {
     setBusy(true);
-    setNotice("");
     try {
       await action();
-      setNotice(success);
+      if (success) {
+        toast.success(success, { id: tree.checkoutId + success });
+      }
     } catch {
-      setNotice("Couldn’t complete the action. Check the worktree and try again.");
+      toast.error("Couldn’t complete the action. Check the worktree and try again.");
     } finally {
       setBusy(false);
     }
   }
   const base = view?.facts.base ?? tree.base;
-  const reason =
-    viewingVersion !== undefined && viewingVersion !== view?.version
-      ? "Select the latest report to merge."
-      : failed
-        ? "Couldn’t refresh the worktree."
-        : settled || merging || (!view && report.loading)
-          ? ""
-          : mergeBlocker(view, verdict?.state, base, tree.branch, running);
+  const earlierVersion = viewingVersion !== undefined && viewingVersion !== view?.version;
+  const reason = earlierVersion
+    ? "Select the latest report to merge."
+    : failed
+      ? "Couldn’t refresh the worktree."
+      : settled || merging || (!view && report.loading)
+        ? ""
+        : mergeBlocker(view, verdict?.state, base, tree.branch, running);
   const ready = !reason && !waiting && !settled && !merging && (view?.state === "review" || retry);
   const statusLabel = failed
     ? "Unavailable"
@@ -173,11 +173,7 @@ export function ReviewDetail({
       }
     }, "Full test run requested.");
   }
-  function open(name: "Tests" | "Chat" | "Diff", filePath = "") {
-    if (name === "Chat") {
-      setChat(true);
-      return;
-    }
+  function open(name: "Tests" | "Diff", filePath = "") {
     if (name === "Diff") {
       setFile(filePath);
       setTab(name);
@@ -211,19 +207,13 @@ export function ReviewDetail({
           }, "")
         }
       />
-      {warning && <p role="status">Some worktrees couldn’t be loaded.</p>}
+
       {retry && (
-        <p role="alert" className="bg-danger-surface px-3 py-2 text-sm text-destructive wrap-anywhere">
+        <InlineAlert className="mx-3 mt-2 w-auto">
           {delivery?.detail || delivery?.reason?.replaceAll("_", " ") || "Couldn’t merge this branch."}
           {!!delivery?.conflicts?.length && " · " + delivery.conflicts.join(", ")}
-        </p>
+        </InlineAlert>
       )}
-      {notice && !(notice === "Merge requested." && (settled || retry)) && (
-        <p role="status" className="bg-accent px-7 py-2 text-sm text-accent-foreground">
-          {notice}
-        </p>
-      )}
-
       <Tabs
         value={tab}
         onValueChange={(name) => {
@@ -259,15 +249,6 @@ export function ReviewDetail({
               onVersionChange={setViewingVersion}
               selectedVersion={viewingVersion}
               read={read}
-              onRequestChanges={
-                view?.id
-                  ? async (body) => {
-                      await write("reports/" + encodeURIComponent(view.id) + "/changeRequests", { body });
-                      setRevision((n) => n + 1);
-                      onRefresh?.();
-                    }
-                  : undefined
-              }
               tree={{ ...tree, report: ref }}
               view={view}
               statusLabel={statusLabel}
@@ -310,13 +291,18 @@ export function ReviewDetail({
           </TabsContent>
           <div className={chat ? "contents" : "hidden"}>
             <ChatPanel
-              disabled={!view?.summary}
+              disabled={!view?.summary || earlierVersion}
+              earlierVersion={earlierVersion}
               chatStore={chatStore}
+              reportVersion={view?.version}
               read={read}
               write={write}
               path={path}
               onClose={() => setChat(false)}
-              onSent={() => setRevision((n) => n + 1)}
+              onSent={() => {
+                setRevision((n) => n + 1);
+                onRefresh?.();
+              }}
             />
           </div>
         </div>

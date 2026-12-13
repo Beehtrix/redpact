@@ -1,9 +1,11 @@
+import { InlineAlert } from "@/components/ui/alert";
 // Adapted from ln-dev7/circle components/common/reviews/review-diff.tsx (MIT, licenses/circle.txt).
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Popover } from "radix-ui";
-import { Check, FileCode2, GitCommitHorizontal, ListFilter, Search } from "lucide-react";
+import { FileTree } from "./commit-files";
+import { Check, GitCommitHorizontal, ListFilter, Search } from "lucide-react";
 import { useMemo, useState, useRef } from "react";
 import type { Changes, FileStat } from "@/api/generated/git";
 import type { Commit } from "@/api/generated/report";
@@ -48,16 +50,13 @@ export function ReviewDiff({
     }
     node?.scrollIntoView?.({ block: "start" });
   }
-  if (changes.failed || changes.loading || !changes.data?.files?.length) {
+  if (changes.failed) {
+    return <InlineAlert>Couldn’t load changes.</InlineAlert>;
+  }
+  if (changes.loading || !changes.data?.files?.length) {
     return (
       <p className="p-4">
-        {changes.failed
-          ? "Couldn’t load changes."
-          : changes.loading
-            ? "Loading changes…"
-            : changes.data?.truncated
-              ? "Showing part of the changes."
-              : "No changes"}
+        {changes.loading ? "Loading changes…" : changes.data?.truncated ? "Showing part of the changes." : "No changes"}
       </p>
     );
   }
@@ -139,28 +138,7 @@ export function ReviewDiff({
               aria-label="Changed files"
               className="flex max-h-36 shrink-0 flex-col gap-0.5 overflow-y-auto border-b p-2 @min-[600px]:max-h-none @min-[600px]:w-[28%] @min-[600px]:max-w-64 @min-[600px]:border-r @min-[600px]:border-b-0"
             >
-              {files.map((file) => {
-                const name = file.path.split("/").pop();
-                const Icon = reviewed.has(file.path) ? Check : FileCode2;
-                return (
-                  <button
-                    key={file.path}
-                    aria-label={"Show " + file.path}
-                    title={file.path}
-                    aria-current={active === file || undefined}
-                    onClick={() => jump(file.path)}
-                    className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors hover:bg-accent/50 aria-current:bg-accent"
-                  >
-                    <Icon className="size-3.5 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 text-left">
-                      <span className="block truncate font-medium">{name}</span>
-                      <span dir="rtl" className="block truncate text-left text-xs text-muted-foreground">
-                        <bdi dir="ltr">{file.path.slice(0, file.path.lastIndexOf("/") + 1)}</bdi>
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+              <FileTree key={query} entries={files} selected={active?.path} onSelect={jump} reviewed={reviewed} />
             </nav>
           )}
           <div ref={list} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-3 @min-[820px]:p-5">

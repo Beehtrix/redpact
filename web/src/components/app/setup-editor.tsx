@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { InlineAlert } from "@/components/ui/alert";
 import { useState } from "react";
 import type { SetupOutput } from "@/api/generated/api";
 import { Button } from "@/components/ui/button";
@@ -45,7 +47,7 @@ export function SetupEditor({ trees, write, onApplied }: { trees: Tree[]; write:
         }
         reset();
         setSettings("");
-        setMessage("Settings applied");
+        toast.success("Settings applied");
         onApplied();
       }
     } catch {
@@ -101,7 +103,7 @@ export function SetupEditor({ trees, write, onApplied }: { trees: Tree[]; write:
           Check settings
         </Button>
         {busy && <p role="status">Working…</p>}
-        {message && <p role="status">{message}</p>}
+        {message && <InlineAlert>{message}</InlineAlert>}
         {checked && (
           <>
             {checked.tests?.map((test) => (
@@ -113,9 +115,7 @@ export function SetupEditor({ trees, write, onApplied }: { trees: Tree[]; write:
               </div>
             ))}
             {checked.state === "broken" ? (
-              <p role="alert" className="text-destructive">
-                A command couldn’t run. These settings can’t be applied.
-              </p>
+              <InlineAlert>A command couldn’t run. These settings can’t be applied.</InlineAlert>
             ) : (
               <>
                 {checked.state === "failing" && (

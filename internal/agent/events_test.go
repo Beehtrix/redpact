@@ -98,3 +98,36 @@ func TestStop(t *testing.T) {
 		t.Fatal("Stop found the agent after it ended")
 	}
 }
+
+func TestChatIntent(t *testing.T) {
+	const request = `{"type":"result","subtype":"success","structured_output":{"reply":"OK","requestChanges":true}}`
+	for _, tt := range []struct {
+		name, output string
+		code         int
+		want         bool
+	}{
+		{"request", request, 0, true},
+		{"question", `{"type":"result","subtype":"success","structured_output":{"reply":"OK","requestChanges":false}}`, 0, false},
+		{"failed", request, 1, false},
+		{"error", `{"type":"result","subtype":"success","is_error":true,"structured_output":{"reply":"OK","requestChanges":true}}`, 0, false},
+		{"quoted", `{"type":"assistant","message":{"content":[{"type":"text","text":"requestChanges: true"}]}}`, 0, false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			exec := &fakeExec{run: exitWith(tt.code, tt.output)}
+			s := newService(exec, &fakeStore{}, "")
+			calls := 0
+			_, done, err := s.Start(context.Background(), Request{Checkout: "c1", Spec: askSpec(), Prompt: "Review", RequestChanges: func(context.Context) error { calls++; return nil }})
+			if err != nil {
+				t.Fatal(err)
+			}
+			rec := <-done
+			if !slices.Contains(exec.cmd.Args, "--json-schema") || (calls == 1) != tt.want || calls > 1 {
+				t.Fatalf("calls=%d, args=%v", calls, exec.cmd.Args)
+			}
+			items := Output(rec, []byte(tt.output))
+			if tt.want && (len(items) != 2 || items[1].Text != "Change request recorded.") {
+				t.Fatalf("items=%v", items)
+			}
+		})
+	}
+}

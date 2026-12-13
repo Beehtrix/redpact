@@ -44,22 +44,17 @@ Select one to see:
   the tab.
 - **Tests:** the runs, their logs and the comparison with the base branch.
 
-### Ask about the work
+### Ask questions and request changes
 
-"Ask about this report" opens a chat beside the report. An agent, started by
-Redpact with your signed-in `claude` CLI, reads the worktree and
-answers your questions. It changes nothing. When a newer version of the
-report comes in, the next question starts a new conversation on it.
+Open **Agent** beside **Merge**. The signed-in Claude Code CLI reads the
+worktree and answers questions. When you explicitly ask for a change,
+Redpact records your message in **Activity** on the current review. A
+recorded request blocks merging until the work is resubmitted. Check
+Activity for the receipt. Each new report version starts a new chat.
 
-### Ask for changes
-
-**Request changes…** in the ⋯ menu beside the branch opens a change request:
-write what should change. For blocked work the menu offers **Request a
-fix…**, with the failed cases picked, and **Rerun tests**. The agent reads
-the request through `redpact status`, makes the changes, runs
-`redpact test --full` again and submits a new summary, which you review
-again. Redpact does not wake the agent: tell it to check if its session has
-ended.
+The chat agent cannot edit files. The original agent sees the request in
+`redpact status`, makes the change, runs `redpact test --full` and submits
+a new summary. If its session has ended, Redpact does not restart it.
 
 ## Request the merge
 

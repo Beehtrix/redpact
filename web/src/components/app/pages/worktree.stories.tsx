@@ -23,7 +23,7 @@ export const AgentChat: Story = {
   args: demo.args,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("button", { name: "Agent" }));
-    await canvas.findByRole("textbox", { name: "Question" });
+    await canvas.findByRole("textbox", { name: "Message" });
   },
 };
 export const Blocked: Story = { args: { ...demo.args, initialCheckout: "cache" } };

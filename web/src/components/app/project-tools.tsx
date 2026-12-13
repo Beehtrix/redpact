@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 import { PageToolbar } from "./page-toolbar";
 import { useCallback, useState } from "react";
 import type { Checkout } from "@/api/generated/evidence";
@@ -70,16 +71,8 @@ export function ConnectRepository({ write, onConnected, embedded = false }: Conn
         />
         <FieldDescription>Enter a folder inside a local Git repository.</FieldDescription>
       </Field>
-      {failure && (
-        <p role="alert" className="text-destructive">
-          Couldn’t connect this repository. Check the folder path and Git installation.
-        </p>
-      )}
-      {connected && (
-        <p role="status" className="break-all">
-          Connected {connected}
-        </p>
-      )}
+      {failure && <InlineAlert>Couldn’t connect this repository. Check the folder path and Git installation.</InlineAlert>}
+      {connected && <InlineAlert success>Connected {connected}</InlineAlert>}
       <Button type="submit" className="self-end" disabled={!path.trim() || pending}>
         {pending && <Spinner />}
         {pending ? "Connecting…" : "Add repository"}
@@ -128,9 +121,7 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
         {stack.loading ? (
           <Spinner aria-label="Loading services" />
         ) : !stack.data?.services ? (
-          <div role="alert" className="flex items-center gap-3 p-4">
-            Couldn’t load services. {refresh}
-          </div>
+          <InlineAlert>Couldn’t load services. {refresh}</InlineAlert>
         ) : (
           <Services services={stack.data.services} />
         )}
@@ -139,9 +130,7 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
         {diagram.loading ? (
           <Spinner aria-label="Loading diagram" />
         ) : diagram.failed ? (
-          <div role="alert" className="flex items-center gap-3 p-4">
-            Couldn’t load diagram. {refresh}
-          </div>
+          <InlineAlert>Couldn’t load diagram. {refresh}</InlineAlert>
         ) : (
           <Diagram url={diagram.data?.url} />
         )}
@@ -221,15 +210,11 @@ export function ProjectSettings({
         </div>
       )}
       {listing.loading && <Spinner aria-label="Loading settings" />}
-      {listing.failed && <p role="alert">Couldn’t load repository settings.</p>}
+      {listing.failed && <InlineAlert>Couldn’t load repository settings.</InlineAlert>}
       <TabsContent value="tests">
         {config && (
           <>
-            {config.found && !config.valid && (
-              <p role="alert" className="text-destructive">
-                Invalid settings
-              </p>
-            )}
+            {config.found && !config.valid && <InlineAlert>Invalid settings</InlineAlert>}
             <TestCommands tests={config.tests ?? []} />
             {write && checkoutTrees.length > 0 && (
               <SetupEditor key={repo?.id} trees={checkoutTrees} write={write} onApplied={() => refresh((n) => n + 1)} />
@@ -248,7 +233,7 @@ export function ProjectSettings({
         {local.loading ? (
           <Spinner aria-label="Loading names" />
         ) : local.failed ? (
-          <p role="alert">Couldn’t load names.</p>
+          <InlineAlert>Couldn’t load names.</InlineAlert>
         ) : names?.length ? (
           <ul>
             {names.map((name) => (

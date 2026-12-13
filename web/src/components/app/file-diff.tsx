@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import { diffArrays } from "diff";
-import { ChevronRight, FileCode2 } from "lucide-react";
+import { SourceLine, useSyntax, useIdentifier } from "./source-code";
+import { FileIcon } from "./file-icon";
+import { ChevronRight } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import type { FileStat, FileChange } from "@/api/generated/git";
 import { Button } from "@/components/ui/button";
@@ -33,12 +35,14 @@ function compare(file: FileChange) {
 export function FileDiff({
   file,
   initial,
+  wrap = false,
   stat,
   reviewed,
   onReview,
 }: {
   file: FileChange;
   initial: boolean;
+  wrap?: boolean;
   stat?: FileStat;
   reviewed?: boolean;
   onReview?: (checked: boolean) => void;
@@ -47,8 +51,12 @@ export function FileDiff({
   const [full, setFull] = useState(false);
   const chunks = useMemo(() => (open ? compare(file) : null), [open, file]);
 
+  const before = useSyntax(file.path, chunks ? file.old : null);
+  const after = useSyntax(file.path, chunks ? file.new : null);
+  const { word, track } = useIdentifier();
+  const [line, setLine] = useState("");
   return (
-    <section className="@container overflow-hidden rounded-lg border bg-card">
+    <section className="source-code @container overflow-hidden rounded-lg border bg-card">
       <div className="flex flex-wrap items-center gap-2 bg-background px-3 py-2">
         <button
           type="button"
@@ -57,7 +65,7 @@ export function FileDiff({
           onClick={() => setOpen(!open)}
         >
           <ChevronRight className={open ? "size-3.5 shrink-0 rotate-90" : "size-3.5 shrink-0"} />
-          <FileCode2 className="size-4 shrink-0 text-muted-foreground" />
+          <FileIcon path={file.path} />
           <span className="truncate" title={file.path}>
             {file.path}
           </span>
@@ -89,8 +97,8 @@ export function FileDiff({
         (!chunks ? (
           <p className="border-t p-3 text-muted-foreground">Preview unavailable for binary or large changes.</p>
         ) : (
-          <div className="overflow-auto border-t font-mono text-xs leading-5">
-            <div className="min-w-max">
+          <div onDoubleClick={track} className={`border-t font-mono text-xs leading-5 ${wrap ? "" : "overflow-x-auto"}`}>
+            <div className={wrap ? "[&_span]:shrink-0" : "min-w-max"}>
               {chunks.map((chunk) => {
                 const Tag = chunk.added ? "ins" : chunk.removed ? "del" : "div";
                 const skip = !full && !chunk.added && !chunk.removed && chunk.count > 6;
@@ -110,21 +118,31 @@ export function FileDiff({
                           Show {chunk.count - 6} unchanged lines
                         </button>
                       ) : (
-                        <div key={i} className="flex">
-                          <span
-                            aria-hidden="true"
-                            className="w-10 border-r border-border/40 pr-2 text-right text-muted-foreground select-none"
+                        <div
+                          key={i}
+                          className={line === chunk.before + ":" + chunk.after + ":" + i ? "flex bg-primary/15" : "flex hover:bg-primary/5"}
+                        >
+                          <button
+                            type="button"
+                            aria-label={(chunk.removed ? "Old line " : "Line ") + ((chunk.removed ? chunk.before : chunk.after) + i)}
+                            aria-pressed={line === chunk.before + ":" + chunk.after + ":" + i}
+                            onClick={() => {
+                              const id = chunk.before + ":" + chunk.after + ":" + i;
+                              setLine(line === id ? "" : id);
+                            }}
+                            className="flex shrink-0 cursor-pointer text-right text-muted-foreground select-none aria-pressed:text-primary"
                           >
-                            {chunk.added ? "" : chunk.before + i}
-                          </span>
-                          <span
-                            aria-hidden="true"
-                            className="w-10 border-r border-border/40 pr-2 text-right text-muted-foreground select-none"
-                          >
-                            {chunk.removed ? "" : chunk.after + i}
-                          </span>
+                            <span className="w-10 border-r border-border/40 pr-2">{chunk.added ? "" : chunk.before + i}</span>
+                            <span className="w-10 border-r border-border/40 pr-2">{chunk.removed ? "" : chunk.after + i}</span>
+                          </button>
                           <span className="w-6 pl-2 select-none">{chunk.added ? "+" : chunk.removed ? "−" : " "}</span>
-                          <code className="pr-5 whitespace-pre">{chunk.value[i]}</code>
+                          <code className={wrap ? "min-w-0 pr-2 whitespace-pre-wrap wrap-anywhere" : "pr-5 whitespace-pre"}>
+                            <SourceLine
+                              word={word}
+                              text={chunk.value[i]}
+                              tokens={chunk.removed ? before?.[chunk.before + i - 1] : after?.[chunk.after + i - 1]}
+                            />
+                          </code>
                         </div>
                       ),
                     )}

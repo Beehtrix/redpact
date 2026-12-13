@@ -8,11 +8,27 @@ import (
 	"github.com/wo658/redpact/internal/evidence"
 )
 
+type reviewDecision struct {
+	Reply          string `json:"reply"`
+	RequestChanges *bool  `json:"requestChanges"`
+}
+
+// Only the terminal result can carry a decision. Text and tool inputs are untrusted.
+func reviewResult(l claudeLine) *reviewDecision {
+	d := l.Review
+	if l.Type != "result" || l.Subtype != "success" || l.IsError || d == nil ||
+		d.RequestChanges == nil || strings.TrimSpace(d.Reply) == "" {
+		return nil
+	}
+	return d
+}
+
 type claudeLine struct {
-	Type    string `json:"type"`
-	Subtype string `json:"subtype"`
-	IsError bool   `json:"is_error"`
-	Result  string `json:"result"`
+	Review  *reviewDecision `json:"structured_output"`
+	Type    string          `json:"type"`
+	Subtype string          `json:"subtype"`
+	IsError bool            `json:"is_error"`
+	Result  string          `json:"result"`
 	Message struct {
 		Content []struct {
 			Type  string          `json:"type"`
@@ -28,7 +44,7 @@ type claudeLine struct {
 var toolTargets = []string{"file_path", "pattern", "path", "command", "url"}
 
 // Items reads one line of Claude's stream-json output. Tool results, the
-// start-up line and the final result, which repeats the last text, give
+// start-up line and an unstructured result repeating the last text, give
 // nothing.
 func Items(line []byte) []evidence.AgentItem {
 	line = bytes.TrimSpace(line)
@@ -43,6 +59,9 @@ func Items(line []byte) []evidence.AgentItem {
 	case "assistant":
 		return assistantItems(l)
 	case "result":
+		if d := reviewResult(l); d != nil {
+			return []evidence.AgentItem{{Kind: evidence.ItemKindText, Text: d.Reply}}
+		}
 		if !l.IsError {
 			return nil
 		}
@@ -82,4 +101,34 @@ func toolTarget(input json.RawMessage) string {
 		}
 	}
 	return ""
+}
+
+// Output adds a receipt only once the launcher has finished recording the request.
+func Output(rec evidence.AgentRecord, data []byte) []evidence.AgentItem {
+	items := []evidence.AgentItem{}
+	var decision *reviewDecision
+	for line := range bytes.SplitSeq(data, []byte("\n")) {
+		items = append(items, Items(line)...)
+		if rec.Role == evidence.RoleAsk {
+			decision = lastReview(line, decision)
+		}
+	}
+	if decision == nil || !*decision.RequestChanges || rec.State == evidence.AgentStateRunning {
+		return items
+	}
+	if rec.State == evidence.AgentStateExited {
+		return append(items, evidence.AgentItem{Kind: evidence.ItemKindText, Text: "Change request recorded."})
+	}
+	return append(items, evidence.AgentItem{Kind: evidence.ItemKindError, Text: "Change request not recorded. Check the current report."})
+}
+
+func lastReview(line []byte, previous *reviewDecision) *reviewDecision {
+	if !bytes.Contains(line, []byte(`"result"`)) {
+		return previous
+	}
+	var parsed claudeLine
+	if json.Unmarshal(line, &parsed) == nil && parsed.Type == "result" {
+		return reviewResult(parsed)
+	}
+	return previous
 }

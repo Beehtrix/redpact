@@ -48,3 +48,11 @@ func TestItems(t *testing.T) {
 		})
 	}
 }
+
+func TestStructuredReviewReply(t *testing.T) {
+	line := []byte(`{"type":"result","subtype":"success","structured_output":{"reply":"The last run failed.","requestChanges":false}}`)
+	got := Items(line)
+	if len(got) != 1 || got[0].Text != "The last run failed." {
+		t.Fatalf("review reply = %+v", got)
+	}
+}

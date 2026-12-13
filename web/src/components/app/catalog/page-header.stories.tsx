@@ -1,3 +1,5 @@
+import { toast } from "sonner";
+import { Toaster } from "@/components/ui/sonner";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { PageHeader } from "../page-header";
@@ -7,7 +9,7 @@ import { rows } from "../review-examples";
 const repos = ["redpact", "web-console"].map((name) => ({ id: name, name, known: true }));
 function Preview({ title, context }: { title: string; context?: string }) {
   const [repo, setRepo] = useState(repos[0].id);
-  const [count, refresh] = useState(0);
+
   return (
     <SidebarPreview trees={rows} collapsed>
       <PageHeader
@@ -16,13 +18,9 @@ function Preview({ title, context }: { title: string; context?: string }) {
         repos={repos}
         repoId={repo}
         onRepository={title === "Git Graph" ? setRepo : undefined}
-        onRefresh={context ? undefined : () => refresh((n) => n + 1)}
+        onRefresh={context ? undefined : () => toast.success("Refreshed.")}
       />
-      {count > 0 && (
-        <p role="status" className="p-3 text-xs text-muted-foreground">
-          Refreshed {count} {count === 1 ? "time" : "times"}
-        </p>
-      )}
+      <Toaster />
     </SidebarPreview>
   );
 }

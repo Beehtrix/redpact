@@ -179,3 +179,30 @@ button[data-pointer-focus]:focus {
 button[data-pointer-focus][role="tab"]:focus {
   border-color: var(--border);
 }
+
+/* Keep the resize handles stable while moving between independent Fork-style panes. */
+.graph-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.graph-scroll:hover,
+.graph-scroll:is(:focus-visible, :has(:focus-visible)):not(body:has(.graph-scroll:hover) *) {
+  scrollbar-color: color-mix(in srgb, var(--foreground) 28%, transparent) transparent;
+}
+
+.source-code .token:is(.comment, .prolog, .doctype) {
+  color: var(--muted-foreground);
+  font-style: italic;
+}
+.source-code .token:is(.keyword, .tag, .selector, .atrule) {
+  color: light-dark(#8040a1, #d5a4f8);
+}
+.source-code .token:is(.string, .attr-value, .regex, .char) {
+  color: light-dark(#09634d, #81dbb2);
+}
+.source-code .token:is(.boolean, .number, .constant) {
+  color: light-dark(#974215, #ffb389);
+}
+.source-code .token:is(.function, .class-name, .builtin, .property) {
+  color: light-dark(#2655a2, #92bfff);
+}

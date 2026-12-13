@@ -60,13 +60,12 @@ it("shows a recorded case with its command log", async () => {
   fireEvent.click(screen.getByRole("button", { name: "View log" }));
   expect(await screen.findByText(/FAIL selection.test.ts/)).toBeDefined();
 });
-it("records a change request for the current report", async () => {
-  render(<Ready />);
-  fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "What needs to change?" }), { target: { value: "Cover the missing branch." } });
-  fireEvent.click(screen.getByRole("button", { name: "Send request" }));
-  expect(await screen.findByText("Request sent")).toBeDefined();
+it("shows requests from Agent in Activity without an extra form", () => {
+  const { ChangesRequested } = composeStories(reports);
+  render(<ChangesRequested />);
   expect(screen.getByText("Cover the missing branch.")).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Request changes" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ask about this report" })).toBeNull();
 });
 it("keeps interactive HTML reports inside opaque CSP frames", () => {
   const { Html } = composeStories(reports);

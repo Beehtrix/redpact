@@ -20,13 +20,13 @@ it("keeps the conversation across tabs and isolates worktrees", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
   expect(screen.getByRole("button", { name: "Merge" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
-  const input = screen.getByPlaceholderText("Ask a question…");
+  const input = screen.getByPlaceholderText("Ask or request a change…");
   fireEvent.change(input, { target: { value: "What changed?" } });
   fireEvent.click(await screen.findByRole("button", { name: /View tests/ }));
   expect(await screen.findByText("go test ./...")).toBeDefined();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByDisplayValue("What changed?")).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
   expect(await screen.findByText("What changed?")).toBeDefined();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
   expect(await screen.findByText("web/src/run-list.tsx")).toBeDefined();
@@ -91,7 +91,8 @@ it("requests the reviewed version and target only on an explicit merge", async (
   expect(write).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Merge" }));
   expect(write).toHaveBeenCalledWith("checkouts/history:deliver", { version: 3, how: "merge", into: "main" });
-  await screen.findByText("Merge requested.");
+  const message = await screen.findByText("Merge requested.");
+  expect(message.closest("[data-sonner-toast]")).not.toBeNull();
 });
 it("starts a full run from the selected worktree menu", async () => {
   const write = vi.fn(async () => ({ id: "demo" }));
@@ -171,8 +172,14 @@ it("opens a filtered review and goes from the report to an inline diff", async (
   expect(screen.getByRole("list", { name: "Commit history" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "View changes" }));
   expect(await screen.findByText("web/src/run-list.tsx")).toBeDefined();
-  expect(screen.getByText("const run = selected ?? runs[0]").closest("ins")).not.toBeNull();
-  expect(screen.getByText("const run = runs[0]").closest("del")).not.toBeNull();
+  expect(
+    screen
+      .getByText((_, node) => node?.tagName === "CODE" && node.textContent?.trim() === "const run = selected ?? runs[0]")
+      .closest("ins"),
+  ).not.toBeNull();
+  expect(
+    screen.getByText((_, node) => node?.tagName === "CODE" && node.textContent?.trim() === "const run = runs[0]").closest("del"),
+  ).not.toBeNull();
 });
 
 it("keeps open pull requests and unfinished work in Unmerged", async () => {
@@ -205,7 +212,7 @@ it("opens the first review beside the queue with Redpact tabs and adjacent actio
 it("opens the chosen file first and keeps the chat draft across review tabs", async () => {
   render(<Dashboard />);
   fireEvent.click(await screen.findByRole("button", { name: "Agent" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Question" }), { target: { value: "Why?" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Why?" } });
   fireEvent.click(screen.getByRole("button", { name: /selection.test.ts/ }));
   expect(
     (await screen.findByText("web/src/selection.test.ts")).compareDocumentPosition(screen.getByText("web/src/run-list.tsx")) &
@@ -340,7 +347,9 @@ it("shows a single verdict and keeps the primary report actions together", async
   render(<Dashboard />);
   await screen.findByText(/Work report · v3/);
   expect(screen.getAllByText("Ready")).toHaveLength(1);
-  expect(screen.getByRole("button", { name: "Request changes" })).toBeDefined();
+  expect(screen.queryByRole("button", { name: "Request changes" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Ask about this report" })).toBeNull();
+  expect(screen.getByRole("button", { name: "Agent" })).toBeDefined();
 });
 
 it("does not show a zero file count or a dead filter before connecting a project", async () => {
@@ -522,6 +531,32 @@ it("keeps the long HTML example mounted when opening the Agent panel", async () 
   const frame = await screen.findByTitle("Work report");
   expect(frame.getAttribute("srcdoc")).toContain("Try a refresh");
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
-  expect(await screen.findByRole("textbox", { name: "Question" })).toBeDefined();
+  expect(await screen.findByRole("textbox", { name: "Message" })).toBeDefined();
   expect(screen.getByTitle("Work report")).toBe(frame);
+});
+
+it("keeps partial worktree warnings out of both the overview and graph", async () => {
+  render(
+    <Dashboard
+      read={async (path, signal) => {
+        const value = await stories.Overview.args!.read!(path, signal);
+        return path.includes("/inbox") ? { ...(value as object), warnings: ["missing checkout"] } : value;
+      }}
+    />,
+  );
+  await screen.findByText(/Work report · v3/);
+  expect(screen.queryByText(/Some worktrees/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Git Graph" }));
+  await screen.findByRole("list", { name: "Git graph" });
+  expect(screen.queryByText(/Some worktrees/)).toBeNull();
+});
+
+it("does not send a change request against the latest version while an earlier version is selected", async () => {
+  render(<Dashboard />);
+  await screen.findByText(/Work report · v3/);
+  fireEvent.click(screen.getByRole("button", { name: "Agent" }));
+  const trigger = screen.getByRole("button", { name: "Report version" });
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: /v2/ }));
+  expect(screen.getByRole("textbox", { name: "Message" }).hasAttribute("disabled")).toBe(true);
 });

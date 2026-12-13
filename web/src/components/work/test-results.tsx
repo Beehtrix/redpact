@@ -1,3 +1,4 @@
+import { InlineAlert } from "@/components/ui/alert";
 import { useState } from "react";
 import { useResource, type Read } from "../app/resource";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -78,7 +79,7 @@ function TestLog({ read, runId, name }: { read: Read; runId: string; name: strin
         (log.loading ? (
           <p role="status">Loading log…</p>
         ) : log.failed || typeof log.data !== "string" ? (
-          <p role="alert">Couldn’t load log.</p>
+          <InlineAlert>Couldn’t load log.</InlineAlert>
         ) : (
           <pre tabIndex={0} className="max-h-96 overflow-auto rounded-md bg-muted p-3 text-xs">
             {log.data || "Empty log"}
@@ -236,11 +237,11 @@ export function WorktreeTests({
         {run.loading || (!run.data && commandsLoading) ? (
           "Loading tests…"
         ) : run.failed ? (
-          "Couldn’t load results."
+          <InlineAlert>Couldn’t load results.</InlineAlert>
         ) : run.data ? (
           <TestResults key={current} tests={run.data.tests ?? []} base={run.data.base?.branch ?? base} read={read} runId={current} />
         ) : commandsFailed ? (
-          "Couldn’t load tests."
+          <InlineAlert>Couldn’t load tests.</InlineAlert>
         ) : tests.length ? (
           <Table aria-label="Configured tests">
             <TableHeader>
