@@ -21,6 +21,8 @@ it("shows changed files without a review checklist", () => {
   render(<Changes />);
   expect(screen.getByRole("navigation", { name: "Changed files" })).toBeDefined();
   expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByRole("button", { name: "Show web/src/run-list.test.tsx" }).textContent).toContain("+3");
+  expect(screen.queryByText("+0")).toBeNull();
   expect(screen.queryByRole("checkbox", { name: /Reviewed/ })).toBeNull();
   expect(screen.queryByRole("button", { name: /Hide reviewed/ })).toBeNull();
 });

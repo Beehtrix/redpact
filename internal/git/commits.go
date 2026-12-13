@@ -83,6 +83,9 @@ type FileChange struct {
 
 // Changes is a capped list of file changes.
 type Changes struct {
+	// For tree comparisons, Stats covers the listed files and Total includes omitted files.
+	Stats     []FileStat   `json:"stats,omitempty"`
+	Total     *DiffStat    `json:"total,omitempty"`
 	Files     []FileChange `json:"files"`
 	Truncated bool         `json:"truncated"`
 	// ChangedAt is when the newest changed file in a worktree was last

@@ -25,7 +25,8 @@ export function ReviewDiff({
 
   const [showFiles, setShowFiles] = useState(true);
   const list = useRef<HTMLDivElement>(null);
-  const counts = useMemo(() => new Map(stats.map((stat) => [stat.path, stat])), [stats]);
+  const fileStats = changes.data?.stats ?? stats;
+  const counts = useMemo(() => new Map(fileStats.map((stat) => [stat.path, stat])), [fileStats]);
   const files = useMemo(() => {
     const items = (changes.data?.files ?? []).filter((file) => file.path.toLowerCase().includes(query.trim().toLowerCase()));
     const first = items.find((f) => f.path === filePath);
@@ -118,7 +119,7 @@ export function ReviewDiff({
               aria-label="Changed files"
               className="flex max-h-36 shrink-0 flex-col gap-0.5 overflow-y-auto border-b p-2 @min-[600px]:max-h-none @min-[600px]:w-[28%] @min-[600px]:max-w-64 @min-[600px]:border-r @min-[600px]:border-b-0"
             >
-              <FileTree key={query} entries={files} selected={active?.path} onSelect={jump} labelPrefix="Show " />
+              <FileTree counts={counts} key={query} entries={files} selected={active?.path} onSelect={jump} labelPrefix="Show " />
             </nav>
           )}
           <div ref={list} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-3 @min-[820px]:p-5">

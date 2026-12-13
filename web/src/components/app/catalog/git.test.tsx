@@ -53,6 +53,12 @@ it("browses only changed files by folder and replaces the active diff", async ()
   const { CommitDetail } = await import("../git-graph");
   const { graph } = await import("./git-data");
   const read = async () => ({
+    total: { changed: 3, insertions: 9, deletions: 4 },
+    truncated: true,
+    stats: [
+      { path: "src/api/index.ts", insertions: 1, deletions: 1 },
+      { path: "tests/index.ts", insertions: 1, deletions: 0 },
+    ],
     files: [
       { path: "src/api/index.ts", status: "modified", old: ["old"], new: ["new"] },
       { path: "tests/index.ts", status: "added", old: null, new: ["test change"] },
@@ -61,9 +67,15 @@ it("browses only changed files by folder and replaces the active diff", async ()
   render(<CommitDetail commit={graph.commits[0]} repoId="demo" initial="Changes" read={read} />);
   const folder = await screen.findByRole("button", { name: "src" });
   expect(screen.getByRole("button", { name: "src/api/index.ts", pressed: true })).toBeDefined();
+  expect(screen.getByRole("tab", { name: "Changes" }).textContent).toContain("3");
+  expect(screen.getByText("+9")).toBeDefined();
+  expect(screen.getByText("−4")).toBeDefined();
+  expect(screen.getAllByText("−1")).toHaveLength(2);
+  expect(screen.queryByText("−0")).toBeNull();
   fireEvent.click(folder);
   expect(within(screen.getByRole("navigation", { name: "Commit files" })).queryByRole("button", { name: "src/api/index.ts" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "tests/index.ts" }));
+  expect(screen.queryByText("−1")).toBeNull();
   expect(screen.getByText("test change")).toBeDefined();
   expect(screen.queryByText("old")).toBeNull();
 });

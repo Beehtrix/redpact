@@ -1,3 +1,4 @@
+import { LineCounts } from "./line-counts";
 import { useMemo, useState } from "react";
 import { diffArrays } from "diff";
 import { SourceLine, useSyntax, useIdentifier } from "./source-code";
@@ -55,12 +56,7 @@ export function FileDiff({ file, initial, wrap = false, stat }: { file: FileChan
             {file.path}
           </span>
         </button>
-        {stat && (
-          <span className="inline-flex items-center gap-1 text-xs font-medium">
-            <span className="text-success">+{stat.insertions}</span>
-            {stat.deletions > 0 && <span className="text-destructive">−{stat.deletions}</span>}
-          </span>
-        )}
+        {stat && <LineCounts stat={stat} />}
         {chunks?.some((c) => !c.added && !c.removed && c.count > 6) && (
           <Button size="xs" variant="ghost" onClick={() => setFull(!full)}>
             {full ? "Hide context" : "Show full file"}

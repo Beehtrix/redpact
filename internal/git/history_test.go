@@ -454,3 +454,27 @@ func TestWorktrees(t *testing.T) {
 		}
 	}
 }
+
+func TestCommitChangeCounts(t *testing.T) {
+	repo, _, sha := historyRepo(t)
+	for _, tt := range []struct {
+		name  string
+		limit int
+		total DiffStat
+		stats []FileStat
+	}{
+		{"first", 1, DiffStat{Changed: 3, Insertions: 3}, []FileStat{{Path: "a.txt", Insertions: 2}}},
+		{"second", 2, DiffStat{Changed: 2, Insertions: 1, Deletions: 1}, []FileStat{{Path: "a.txt", Insertions: 1, Deletions: 1}, {Path: "bin.dat"}}},
+		{"f1", 2, DiffStat{Changed: 2, Insertions: 1, Deletions: 1}, []FileStat{{Path: "b.txt", Deletions: 1}, {Path: "new.txt", Insertions: 1}}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			changes, err := CLI{}.CommitChanges(t.Context(), repo, sha[tt.name], tt.limit)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if changes.Total == nil || *changes.Total != tt.total || !slices.Equal(changes.Stats, tt.stats) {
+				t.Fatalf("counts = %+v and %+v, want %+v and %+v", changes.Total, changes.Stats, tt.total, tt.stats)
+			}
+		})
+	}
+}

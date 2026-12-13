@@ -66,7 +66,18 @@ export const read: Read = async (path) => {
   const commit = path.split("/")[3];
   const index = commits.findIndex(([sha]) => sha === commit);
   if (path.endsWith("/changes")) {
-    return { files: index === 0 ? historyChanges : [files[index]], truncated: false };
+    const changed = index === 0 ? historyChanges : [files[index]];
+    const stats = changed.map((file, i) => ({
+      path: file.path,
+      insertions: index === 0 ? [3, 3, 1, 0][i] : (file.new?.length ?? 0),
+      deletions: index === 0 ? [2, 0, 1, 1][i] : (file.old?.length ?? 0),
+    }));
+    const total = {
+      changed: changed.length,
+      insertions: stats.reduce((sum, f) => sum + f.insertions, 0),
+      deletions: stats.reduce((sum, f) => sum + f.deletions, 0),
+    };
+    return { files: changed, stats, total, truncated: false };
   }
   if (path.endsWith("/tree")) {
     return {

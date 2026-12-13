@@ -154,7 +154,7 @@ func (c CLI) BranchChanges(ctx context.Context, dir, base string, limit int) (Ch
 // treeChanges reads what git diff-tree reports between two trees, with each
 // file's lines before and after; trees are diff-tree's tree arguments.
 func treeChanges(ctx context.Context, repo string, limit int, trees ...string) (Changes, error) {
-	args := []string{"diff-tree", "-r", "-z", "--raw", "--no-abbrev", "--no-renames", "--no-commit-id"}
+	args := []string{"diff-tree", "-r", "-z", "--raw", "--numstat", "--no-ext-diff", "--no-textconv", "--no-abbrev", "--no-renames", "--no-commit-id"}
 	out, err := output(ctx, repo, append(append(args, trees...), "--")...)
 	if err != nil {
 		return Changes{}, err
@@ -167,7 +167,9 @@ func treeChanges(ctx context.Context, repo string, limit int, trees ...string) (
 	}
 	var entries []entry
 	tokens := strings.Split(out, "\x00")
-	for i := 0; i+1 < len(tokens); i += 2 {
+	// With -z, raw header/path pairs precede all numstat records.
+	i := 0
+	for ; i+1 < len(tokens) && strings.HasPrefix(tokens[i], ":"); i += 2 {
 		// ":<old mode> <new mode> <old oid> <new oid> <status>" then the path.
 		f := strings.Fields(strings.TrimPrefix(tokens[i], ":"))
 		if len(f) != 5 || f[4] == "" {
@@ -204,7 +206,8 @@ func treeChanges(ctx context.Context, repo string, limit int, trees ...string) (
 		}
 		files = append(files, c)
 	}
-	return Changes{Files: files, Truncated: truncated}, nil
+	stats, total := parseNumstat(tokens[i:], limit)
+	return Changes{Files: files, Truncated: truncated, Stats: stats, Total: &total}, nil
 }
 
 // blobLines returns a blob's lines; submodule commits have none.

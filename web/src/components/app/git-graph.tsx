@@ -1,3 +1,4 @@
+import { LineCounts } from "./line-counts";
 import { SourceCode } from "./source-code";
 import { InlineAlert } from "@/components/ui/alert";
 import { useMemo, useState } from "react";
@@ -221,17 +222,30 @@ export function CommitDetail({
   const path = commit.sha.startsWith("wip:")
     ? "checkouts/" + encodeURIComponent(commit.sha.slice(4))
     : "repos/" + encodeURIComponent(repoId) + "/commits/" + encodeURIComponent(commit.sha);
+  const [activeTab, setTab] = useState<string>(initial === "File tree" ? "files" : initial);
+  const changes = useResource<Changes>(read, activeTab === "Changes" ? path + "/changes" : "", 0);
+  const total = changes.data?.total;
   return (
-    <Tabs defaultValue={initial === "File tree" ? "files" : initial} className="min-h-0 flex-1 gap-0 overflow-hidden">
+    <Tabs value={activeTab} onValueChange={setTab} className="min-h-0 flex-1 gap-0 overflow-hidden">
       <TabsList variant="line" className="w-full shrink-0 justify-start border-b px-3" aria-label="Commit details">
         {["Commit", "Changes", "File tree"].map((tab) => (
           <TabsTrigger className="flex-none px-3" key={tab} value={tab === "File tree" ? "files" : tab}>
             {tab}
+            {tab === "Changes" && total && (
+              <span aria-hidden="true" className="text-xs tabular-nums text-muted-foreground">
+                {total.changed}
+              </span>
+            )}
           </TabsTrigger>
         ))}
+        {total && (
+          <span className="ml-auto mr-1 flex" title="Total line changes">
+            <LineCounts stat={total} />
+          </span>
+        )}
       </TabsList>
       <TabsContent value="Changes" className="min-h-0 overflow-hidden">
-        <CommitChanges key={path} path={path} read={read} />
+        <CommitChanges key={path} changes={changes} />
       </TabsContent>
       <TabsContent value="files" className="min-h-0 overflow-hidden">
         <FileViewer key={path} path={path} read={read} />
@@ -259,9 +273,9 @@ export function CommitDetail({
   );
 }
 
-function CommitChanges({ read, path }: RepositoryView) {
+function CommitChanges({ changes }: { changes: ReturnType<typeof useResource<Changes>> }) {
   const [picked, pick] = useState("");
-  const changes = useResource<Changes>(read, path + "/changes", 0);
+  const counts = useMemo(() => new Map(changes.data?.stats?.map((stat) => [stat.path, stat])), [changes.data]);
   if (changes.loading) {
     return <p>Loading changes…</p>;
   }
@@ -274,8 +288,8 @@ function CommitChanges({ read, path }: RepositoryView) {
   const files = changes.data.files;
   const file = files.find((item) => item.path === picked) ?? files[0];
   return (
-    <CommitFiles entries={files} selected={file.path} onSelect={pick} truncated={changes.data.truncated}>
-      <FileDiff file={file} initial wrap />
+    <CommitFiles counts={counts} entries={files} selected={file.path} onSelect={pick} truncated={changes.data.truncated}>
+      <FileDiff key={file.path} stat={counts.get(file.path)} file={file} initial wrap />
     </CommitFiles>
   );
 }
