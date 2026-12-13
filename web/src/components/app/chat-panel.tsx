@@ -1,5 +1,7 @@
+// Adapted from ln-dev7/circle, components/common/agent/agent-chat (MIT, licenses/circle.txt).
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import { ArrowUp, X, MessagesSquare } from "lucide-react";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { ArrowUp, X, Plus, Maximize2, Minimize2, MousePointer2 } from "lucide-react";
 import type { AgentRecord, AgentItem } from "@/api/generated/evidence";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,6 +54,7 @@ export function ChatPanel({
   onClose: () => void;
   onSent: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const [local] = useState(createChatStore);
   const store = chatStore ?? local;
   const { draft, messages, busy, error } = useSyncExternalStore(store.subscribe, () => store.get(path));
@@ -84,14 +87,35 @@ export function ChatPanel({
   return (
     <aside
       aria-label="Ask Agent"
-      className="absolute inset-0 z-10 flex min-h-0 flex-col border-l bg-card md:static md:w-[32%] md:min-w-64 lg:min-w-80 lg:max-w-md"
+      className={
+        "absolute inset-2 z-10 flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-xs " +
+        (expanded ? "" : "md:static md:mr-3 md:mb-3 md:ml-2 md:w-[34%] md:min-w-72 md:max-w-[388px] md:shrink-0")
+      }
     >
-      <div className="flex h-11 shrink-0 items-center justify-between border-b px-4">
-        <h2 className="flex items-center gap-2 font-medium">
-          <MessagesSquare className="size-4 text-muted-foreground" />
-          Ask Agent
+      <div className="flex h-11 shrink-0 items-center gap-1 border-b px-3">
+        <h2 className="mr-auto flex items-center gap-2 text-[13px] font-medium">
+          <MousePointer2 className="size-4 fill-current" />
+          {messages.length ? "Agent chat" : "New chat"}
         </h2>
-        <Button variant="ghost" size="icon-sm" aria-label="Close chat" onClick={onClose}>
+        <Button
+          className="hidden text-muted-foreground md:inline-flex"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={expanded ? "Restore chat" : "Expand chat"}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <Minimize2 /> : <Maximize2 />}
+        </Button>
+        <Button
+          variant="ghost"
+          className="text-muted-foreground"
+          size="icon-sm"
+          aria-label="Close chat"
+          onClick={() => {
+            setExpanded(false);
+            onClose();
+          }}
+        >
           <X />
         </Button>
       </div>
@@ -100,29 +124,6 @@ export function ChatPanel({
         role="log"
         className="flex flex-1 flex-col gap-5 overflow-auto p-5 text-sm leading-6 wrap-anywhere whitespace-pre-wrap"
       >
-        {!messages.length && (
-          <div className="mt-auto space-y-2">
-            <h3 className="mb-3 text-sm font-medium">Ask about this worktree</h3>
-            {[
-              ["Summarize changes", "Summarize the changes and explain why they were made."],
-              ["Check risks", "Which changes should I review most closely before merging?"],
-              ["Review tests", "What did the tests cover and what might still be untested?"],
-            ].map(([name, prompt]) => (
-              <Button
-                key={name}
-                disabled={!!draft || busy || disabled}
-                variant="outline"
-                className="w-full justify-start text-muted-foreground"
-                onClick={() => {
-                  setDraft(prompt);
-                  input.current?.focus();
-                }}
-              >
-                {name}
-              </Button>
-            ))}
-          </div>
-        )}
         {messages.map((record) => (
           <div key={record.id} className="flex flex-col gap-4">
             <p className="max-w-[90%] self-end rounded-lg rounded-br-sm bg-accent px-4 py-2 text-accent-foreground">{record.message}</p>
@@ -132,7 +133,7 @@ export function ChatPanel({
         {error && <p role="alert">Couldn’t send your question. Check the report and agent connection.</p>}
       </div>
       <form
-        className="relative m-3 rounded-xl border bg-background p-2 focus-within:border-foreground/30"
+        className="m-3 flex shrink-0 items-end gap-1 rounded-[22px] border bg-card p-1.5 shadow-xs focus-within:border-foreground/30"
         onSubmit={(e) => {
           e.preventDefault();
           void send();
@@ -140,6 +141,7 @@ export function ChatPanel({
       >
         <Textarea
           ref={input}
+          rows={1}
           aria-label="Question"
           placeholder="Ask a question…"
           disabled={busy || disabled}
@@ -151,11 +153,45 @@ export function ChatPanel({
               void send();
             }
           }}
-          className="max-h-40 min-h-16 resize-none border-0 bg-transparent pr-10 shadow-none focus-visible:ring-0"
+          className="max-h-40 min-h-7 min-w-0 flex-1 resize-none rounded-2xl border-0 bg-transparent px-2 py-1 leading-5 shadow-none focus-visible:ring-0 dark:bg-transparent"
         />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="rounded-full text-muted-foreground"
+              aria-label="Suggested questions"
+              disabled={!!draft || busy || disabled}
+            >
+              <Plus />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            side="top"
+            align="end"
+            className="w-48 rounded-xl p-1 shadow-md"
+            onCloseAutoFocus={(e) => {
+              e.preventDefault();
+              input.current?.focus();
+            }}
+          >
+            {[
+              ["Summarize changes", "Summarize the changes and explain why they were made."],
+              ["Check risks", "Which changes should I review most closely before merging?"],
+              ["Review tests", "What did the tests cover and what might still be untested?"],
+            ].map(([name, prompt]) => (
+              <DropdownMenuItem key={name} onSelect={() => setDraft(prompt)}>
+                {name}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
         <Button
           size="icon-sm"
-          className="absolute right-3 bottom-3"
+          variant={draft.trim() ? "default" : "outline"}
+          className="rounded-full"
           type="submit"
           aria-label="Send question"
           disabled={busy || disabled || !draft.trim()}

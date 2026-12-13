@@ -14,7 +14,7 @@ export function ToolbarPreview({
   const [requested, setRequested] = useState(false);
   const [open, setOpen] = useState(chat);
   return (
-    <Tabs defaultValue="Report" className="rounded-lg border bg-background">
+    <Tabs defaultValue="Overview" className="rounded-lg border bg-background">
       <ReviewToolbar
         base="main"
         disabled={disabled}
@@ -24,7 +24,7 @@ export function ToolbarPreview({
         onAgent={() => setOpen(!open)}
       />
       <div className="flex items-center justify-between gap-2 border-t px-4 py-3 text-muted-foreground">
-        <TabsContent value="Report">Keep the selected run after refresh</TabsContent>
+        <TabsContent value="Overview">Keep the selected run after refresh</TabsContent>
         <TabsContent value="Diff">8 files changed</TabsContent>
         <TabsContent value="Tests">4 checks passed</TabsContent>
         {open && <span>Ask Agent</span>}

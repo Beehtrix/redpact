@@ -9,17 +9,17 @@ const meta = {
   render: (args) => (
     <Tabs {...args}>
       <TabsList aria-label="Review">
-        <TabsTrigger value="report">Report</TabsTrigger>
+        <TabsTrigger value="overview">Overview</TabsTrigger>
         <TabsTrigger value="diff">Diff</TabsTrigger>
         <TabsTrigger value="tests">Tests</TabsTrigger>
       </TabsList>
       <TabsContent value="tests">4 checks passed</TabsContent>
-      <TabsContent value="report">Keep the selected run after refresh</TabsContent>
+      <TabsContent value="overview">Keep the selected run after refresh</TabsContent>
       <TabsContent value="diff">8 files changed</TabsContent>
     </Tabs>
   ),
 } satisfies Meta<typeof Tabs>;
 export default meta;
 type Story = StoryObj<typeof meta>;
-export const Default: Story = { args: { defaultValue: "report" } };
+export const Default: Story = { args: { defaultValue: "overview" } };
 export const Vertical: Story = { args: { defaultValue: "diff", orientation: "vertical" } };

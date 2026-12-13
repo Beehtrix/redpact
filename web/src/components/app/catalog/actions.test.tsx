@@ -3,7 +3,7 @@ import { composeStories } from "@storybook/react-vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as stories from "../pages/worktree.stories";
 
-const { Report: Dashboard } = composeStories(stories);
+const { Overview: Dashboard } = composeStories(stories);
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 });
@@ -30,7 +30,7 @@ it("shows a completed merge and prevents repeat delivery", async () => {
   render(
     <Dashboard
       read={async (path, signal) => {
-        const data = await stories.Report.args!.read!(path, signal);
+        const data = await stories.Overview.args!.read!(path, signal);
         return delivered && path === "reports/history" ? { ...(data as object), state: "merged", delivery: { state: "merged" } } : data;
       }}
       write={async () => {
@@ -50,7 +50,7 @@ it("refreshes an accepted delivery and retries a conflict only on request", asyn
   render(
     <Dashboard
       read={async (path, signal) => {
-        const data = await stories.Report.args!.read!(path, signal);
+        const data = await stories.Overview.args!.read!(path, signal);
         if (path !== "reports/history" || !write.mock.calls.length) {
           return data;
         }

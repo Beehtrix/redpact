@@ -1,3 +1,4 @@
+import { screen } from "storybook/test";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -56,7 +57,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 const ask: NonNullable<Story["play"]> = async ({ canvas, userEvent }) => {
-  await userEvent.click(canvas.getByRole("button", { name: "Summarize changes" }));
+  await userEvent.click(canvas.getByRole("button", { name: "Suggested questions" }));
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Summarize changes" }));
   await userEvent.click(canvas.getByRole("button", { name: "Send question" }));
 };
 export const Empty: Story = {};

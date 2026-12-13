@@ -85,3 +85,20 @@ it("renders Markdown structure while treating embedded HTML as plain text", () =
   expect(screen.getByText("run-41").tagName).toBe("CODE");
   expect(screen.getByText("<em>Literal markup</em>")).toBeDefined();
 });
+
+it("switches report versions from the title row and marks the current choice", async () => {
+  render(<Ready />);
+  const trigger = screen.getByRole("button", { name: "Report version" });
+  expect(screen.getByRole("heading", { level: 1 }).parentElement?.contains(trigger)).toBe(true);
+  expect(trigger.textContent).toContain("v3");
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  expect(await screen.findByRole("menuitemradio", { name: /v3/, checked: true })).toBeDefined();
+  fireEvent.click(screen.getByRole("menuitemradio", { name: /v2/ }));
+  expect(await screen.findByText("Initial selection by branch.")).toBeDefined();
+  expect(trigger.textContent).toContain("v2");
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  expect(await screen.findByRole("menuitemradio", { name: /v2/, checked: true })).toBeDefined();
+  fireEvent.click(screen.getByRole("menuitemradio", { name: /v3/ }));
+  expect(screen.queryByText("Initial selection by branch.")).toBeNull();
+  expect(trigger.textContent).toContain("v3");
+});

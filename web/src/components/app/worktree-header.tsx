@@ -1,5 +1,5 @@
 // Adapted from ln-dev7/circle (MIT, licenses/circle.txt).
-import { ChevronRight, Ellipsis, Play } from "lucide-react";
+import { ChevronRight, Ellipsis, Play, History, SquareTerminal, FolderOpen, GitBranch, Copy, Trash2 } from "lucide-react";
 import { VerdictBadge } from "@/components/work/worktree-list";
 import { Button } from "@/components/ui/button";
 import { MenuToggle } from "./app-sidebar";
@@ -76,16 +76,29 @@ export function WorktreeHeader({
       )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button disabled={busy} variant="ghost" size="icon-sm" aria-label="More actions">
+          <Button
+            disabled={busy}
+            variant="ghost"
+            size="icon-sm"
+            className={status ? "aria-expanded:bg-accent" : "ml-auto aria-expanded:bg-accent"}
+            aria-label="More actions"
+          >
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuContent
+          align="end"
+          sideOffset={6}
+          className="w-56 rounded-xl p-1 shadow-md [&_[role=menuitem]]:min-h-8 [&_[role=menuitem]]:rounded-lg"
+        >
           <DropdownMenuItem disabled={running || runDisabled} onSelect={runAll}>
             <Play />
             Run all tests
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={onHistory}>View run history</DropdownMenuItem>
+          <DropdownMenuItem onSelect={onHistory}>
+            <History />
+            View run history
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             disabled={!tree.path}
@@ -93,17 +106,24 @@ export function WorktreeHeader({
               window.location.href = "vscode://file" + tree.path.split("/").map(encodeURIComponent).join("/");
             }}
           >
+            <SquareTerminal />
             Open in editor
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onReveal()}>Open in Finder</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => onReveal()}>
+            <FolderOpen />
+            Open in Finder
+          </DropdownMenuItem>
           <DropdownMenuItem disabled={!tree.branch} onSelect={() => onCopy(tree.branch, "Branch name copied.")}>
+            <GitBranch />
             Copy branch name
           </DropdownMenuItem>
           <DropdownMenuItem disabled={!tree.path} onSelect={() => onCopy(tree.path, "Worktree path copied.")}>
+            <Copy />
             Copy worktree path
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem variant="destructive" disabled={!canRemove} onSelect={onRemove}>
+            <Trash2 />
             Remove from Redpact
           </DropdownMenuItem>
         </DropdownMenuContent>

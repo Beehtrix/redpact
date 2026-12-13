@@ -8,7 +8,8 @@ afterEach(cleanup);
 it("keeps a draft available when a question fails to send", async () => {
   const { SendFailed } = composeStories(stories);
   render(<SendFailed />);
-  fireEvent.click(screen.getByRole("button", { name: "Check risks" }));
+  fireEvent.keyDown(screen.getByRole("button", { name: "Suggested questions" }), { key: "Enter" });
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Check risks" }));
   fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   expect(await screen.findByRole("alert")).toBeDefined();
   expect(screen.getByDisplayValue(/Which changes/)).toBeDefined();

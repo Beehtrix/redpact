@@ -29,7 +29,7 @@ function ReportPreview({ state = "ready" }: { state?: Scenario }) {
     return (
       <div className="flex h-dvh flex-col">
         <Button variant="ghost" size="sm" className="m-2 self-start" onClick={() => setTarget(undefined)}>
-          Back to report
+          Back to overview
         </Button>
         <div className="min-h-0 flex-1 overflow-auto">
           {target.name === "Tests" ? <TestsPreview state={blocked ? "failed" : "passed"} /> : <DiffPreview filePath={target.file} />}
@@ -65,7 +65,7 @@ function ReportPreview({ state = "ready" }: { state?: Scenario }) {
           }
           title={empty ? "" : title}
           base="main"
-          status={empty || state === "stale" ? null : blocked ? "blocked" : "ready"}
+          statusLabel={empty ? undefined : state === "stale" ? "Stale" : blocked ? "Blocked" : "Ready"}
           tests={blocked ? 2 : 4}
           open={(name, file) => setTarget({ name, file })}
           loading={state === "loading"}
@@ -85,7 +85,7 @@ function ReportPreview({ state = "ready" }: { state?: Scenario }) {
   );
 }
 const meta = {
-  title: "Redpact/Worktree/Report",
+  title: "Redpact/Worktree/Overview",
   component: ReportPreview,
   parameters: { layout: "fullscreen" },
   render: (args) => <ReportPreview key={args.state} {...args} />,

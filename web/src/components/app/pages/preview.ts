@@ -26,6 +26,10 @@ const data: Record<string, unknown> = {
     checkoutId: "history",
     state: "review",
     version: 3,
+    versions: [
+      { version: 2, submittedAt: "2026-12-09", summary: "Remember the selected run when switching branches." },
+      { version: 3, submittedAt: "2026-12-10" },
+    ],
     facts: {
       base: "main",
       commits: [graph.commits[0], graph.commits[2]],
@@ -114,7 +118,7 @@ export const demo: Story = {
   },
 };
 async function openSidebar({ canvas, userEvent }: Context) {
-  await canvas.findByRole("tab", { name: "Report" });
+  await canvas.findByRole("tab", { name: "Overview" });
   if (!canvas.queryByRole("button", { name: "Settings" })) {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle sidebar" }));
   }
