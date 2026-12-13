@@ -175,13 +175,18 @@ it("opens a filtered review and goes from the report to an inline diff", async (
   expect(screen.getByText("const run = runs[0]").closest("del")).not.toBeNull();
 });
 
-it("filters pending and all reviews without mixing worktrees", async () => {
+it("keeps open pull requests and unfinished work in Unmerged", async () => {
   render(<Dashboard />);
   const inbox = within(await screen.findByRole("region", { name: "Worktree list" }));
-  fireEvent.click(inbox.getByRole("button", { name: "To review" }));
-  expect(inbox.queryByText("fix/cache")).toBeNull();
+  fireEvent.click(inbox.getByRole("button", { name: "Unmerged" }));
+  for (const branch of ["feat/run-history", "fix/cache", "feat/setup", "docs/usage", "fix/retry"]) {
+    expect(inbox.getByText(branch)).toBeDefined();
+  }
+  expect(inbox.getByRole("button", { name: /Open PR/ })).toBeDefined();
+  expect(inbox.queryByText("feat/logs")).toBeNull();
   fireEvent.click(inbox.getByRole("button", { name: "All" }));
-  expect(inbox.getByText("fix/cache")).toBeDefined();
+  expect(inbox.getByRole("button", { name: /Merged/ })).toBeDefined();
+  expect(inbox.getByText("feat/logs")).toBeDefined();
 });
 
 it("opens the first review beside the queue with Redpact tabs and adjacent actions", async () => {
@@ -362,4 +367,15 @@ it("distinguishes files sharing a basename before opening their diff", async () 
     const row = screen.getByTitle(path);
     expect(row.textContent).toContain(path.split("/").slice(-2).join("/"));
   }
+});
+
+it("keeps Infrastructure tabs aligned with the worktree toolbar outside scrolling content", async () => {
+  render(<Dashboard />);
+  const review = await screen.findByRole("tablist", { name: "Review" });
+  const toolbar = review.parentElement?.className;
+  fireEvent.click(screen.getByRole("button", { name: "Infrastructure" }));
+  const tabs = await screen.findByRole("tablist", { name: "Infrastructure" });
+  expect(tabs.parentElement?.className).toBe(toolbar);
+  expect(tabs.closest(".p-5")).toBeNull();
+  expect(screen.getByRole("tabpanel", { name: "Services" }).classList.contains("overflow-auto")).toBe(true);
 });

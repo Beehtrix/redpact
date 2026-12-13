@@ -182,7 +182,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
               />
               <div
                 className={
-                  activePage === "Git Graph" && graph.data
+                  (activePage === "Git Graph" && graph.data) || (activePage === "Infrastructure" && project && !loading && !failed)
                     ? "min-h-0 flex-1 overflow-auto text-sm"
                     : "min-h-0 flex-1 overflow-auto p-5 text-sm"
                 }

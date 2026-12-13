@@ -4,6 +4,13 @@ import { diagramUrl } from "./diagram-example";
 const meta = {
   title: "Redpact/Infrastructure/Diagram",
   component: Diagram,
+  decorators: [
+    (Story) => (
+      <div className="h-[80dvh]">
+        <Story />
+      </div>
+    ),
+  ],
   tags: ["autodocs"],
   args: { url: diagramUrl },
 } satisfies Meta<typeof Diagram>;

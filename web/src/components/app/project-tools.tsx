@@ -1,3 +1,4 @@
+import { PageToolbar } from "./page-toolbar";
 import { useCallback, useState } from "react";
 import type { Checkout } from "@/api/generated/evidence";
 import type { Stack } from "@/api/generated/checkout";
@@ -116,12 +117,14 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
     </Button>
   );
   return (
-    <Tabs value={view} onValueChange={setView} className="px-3 pt-2">
-      <TabsList aria-label="Infrastructure">
-        <TabsTrigger value="services">Services</TabsTrigger>
-        <TabsTrigger value="diagram">Diagram</TabsTrigger>
-      </TabsList>
-      <TabsContent value="services">
+    <Tabs value={view} onValueChange={setView} className="h-full min-h-0 gap-0">
+      <PageToolbar>
+        <TabsList aria-label="Infrastructure">
+          <TabsTrigger value="services">Services</TabsTrigger>
+          <TabsTrigger value="diagram">Diagram</TabsTrigger>
+        </TabsList>
+      </PageToolbar>
+      <TabsContent value="services" className="min-h-0 overflow-auto">
         {stack.loading ? (
           <Spinner aria-label="Loading services" />
         ) : !stack.data?.services ? (
@@ -132,7 +135,7 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
           <Services services={stack.data.services} />
         )}
       </TabsContent>
-      <TabsContent value="diagram">
+      <TabsContent value="diagram" className="min-h-0 overflow-auto">
         {diagram.loading ? (
           <Spinner aria-label="Loading diagram" />
         ) : diagram.failed ? (

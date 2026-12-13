@@ -70,7 +70,7 @@ export function Services({ services, offline = false, onRetry }: { services: Ser
 
 export function Diagram({ url }: { url?: string }) {
   if (url) {
-    return <iframe sandbox="" title="Architecture diagram" src={url} className="h-[calc(100dvh-8rem)] w-full border-0" />;
+    return <iframe sandbox="" title="Architecture diagram" src={url} className="block h-full w-full border-0" />;
   }
   return (
     <section className="mx-auto max-w-2xl p-5 text-sm">

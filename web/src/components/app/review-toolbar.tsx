@@ -1,3 +1,4 @@
+import { PageToolbar } from "./page-toolbar";
 import { MousePointer2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -23,7 +24,7 @@ export function ReviewToolbar({
   reason?: string;
 }) {
   return (
-    <div className="flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-2 px-3 py-1.5">
+    <PageToolbar>
       <TabsList aria-label="Review">
         {["Report", "Diff", "Tests"].map((name) => (
           <TabsTrigger key={name} value={name}>
@@ -47,7 +48,7 @@ export function ReviewToolbar({
         </Button>
       </div>
       {reason && <p className="basis-full text-xs text-muted-foreground">{reason}</p>}
-    </div>
+    </PageToolbar>
   );
 }
 

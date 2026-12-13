@@ -32,4 +32,26 @@ export const rows: Tree[] = [
     verdict: { state: "blocked", reasons: ["new_failures"] },
   },
   { ...common, checkoutId: "setup", repoId: "0", repo: "redpact", branch: "feat/setup", group: "in_progress", verdict: null },
+
+  { ...common, checkoutId: "usage", repoId: "0", repo: "redpact", branch: "docs/usage", group: "unsubmitted", verdict: null },
+  {
+    ...common,
+    checkoutId: "retry",
+    repoId: "0",
+    repo: "redpact",
+    branch: "fix/retry",
+    group: "done",
+    reasons: [{ kind: "pr_open" }],
+    verdict: null,
+  },
+  {
+    ...common,
+    checkoutId: "logs",
+    repoId: "0",
+    repo: "redpact",
+    branch: "feat/logs",
+    group: "done",
+    reasons: [{ kind: "merged" }],
+    verdict: null,
+  },
 ];

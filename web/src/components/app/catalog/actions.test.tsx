@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { composeStories } from "@storybook/react-vite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as stories from "../pages/worktree.stories";
@@ -41,7 +41,7 @@ it("shows a completed merge and prevents repeat delivery", async () => {
   );
   await screen.findByText(/Work report · v3/);
   fireEvent.click(screen.getByRole("button", { name: "Merge" }));
-  expect(await screen.findByText("Merged")).toBeDefined();
+  expect(await within(screen.getByRole("main")).findByText("Merged")).toBeDefined();
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(true);
 });
 

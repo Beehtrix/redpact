@@ -11,16 +11,26 @@ const groups = {
   in_progress: "In progress",
   unsubmitted: "Unsubmitted",
   idle: "Idle",
-  done: "Completed",
-} satisfies Record<Tree["group"], string>;
+  pr_open: "Open PRs",
+  done: "Merged",
+} satisfies Record<Tree["group"] | "pr_open", string>;
+
+// Redpact finishes delivery when a PR opens, before the branch is merged.
+function sidebarGroup(tree: Tree) {
+  if (tree.group === "done" && tree.reasons?.some((reason) => reason.kind === "pr_open")) {
+    return "pr_open";
+  }
+  return tree.group;
+}
+
 export function ReviewIcon({ tree }: { tree: Tree }) {
-  if (tree.group === "done") {
+  if (sidebarGroup(tree) === "done") {
     return <GitMerge aria-hidden="true" className="size-4 shrink-0 text-primary" />;
   }
   if (tree.group === "blocked") {
     return <GitPullRequestClosed aria-hidden="true" className="size-4 shrink-0 text-destructive" />;
   }
-  if (tree.group === "needs_you") {
+  if (tree.group === "needs_you" || sidebarGroup(tree) === "pr_open") {
     return <GitPullRequest aria-hidden="true" className="size-4 shrink-0 text-success" />;
   }
   return <GitPullRequestDraft aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />;
@@ -84,24 +94,24 @@ function ReviewRow({
 export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?: Tree; select: (t: Tree) => void }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [scope, setScope] = useState("All");
   const multiple = new Set(trees.map((t) => t.repoId)).size > 1;
   const items = trees.filter(
     (t) =>
-      (!pending || t.group === "needs_you") &&
+      (scope === "All" || sidebarGroup(t) !== "done") &&
       [t.repo, t.title, branchLabel(t), t.base].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
     <section aria-label="Worktree list">
       <div className="flex items-center gap-1.5">
-        {["To review", "All"].map((name) => (
+        {["Unmerged", "All"].map((name) => (
           <Button
             key={name}
             size="sm"
             variant="outline"
             className="rounded-full px-2.5 text-[13px] aria-pressed:border-transparent aria-pressed:bg-foreground/8 aria-pressed:shadow-none"
-            aria-pressed={pending === (name === "To review")}
-            onClick={() => setPending(name === "To review")}
+            aria-pressed={scope === name}
+            onClick={() => setScope(name)}
           >
             {name}
           </Button>
@@ -132,7 +142,7 @@ export function Reviews({ trees, selected, select }: { trees: Tree[]; selected?:
       )}
       {!items.length && <p className="p-2 text-sm text-muted-foreground">No matching worktrees</p>}
       {Object.entries(groups).map(([key, title]) => {
-        const rows = items.filter((t) => t.group === key);
+        const rows = items.filter((t) => sidebarGroup(t) === key);
         return rows.length ? (
           <ReviewGroup key={key} label={title} count={rows.length}>
             {rows.map((t) => (
