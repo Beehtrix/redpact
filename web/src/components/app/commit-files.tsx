@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { FileIcon, FolderIcon } from "./file-icon";
-import { ChevronRight, Check } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Status } from "@/api/generated/git";
 
@@ -54,12 +54,12 @@ export function FileTree({
   entries,
   selected,
   onSelect,
-  reviewed,
+  labelPrefix = "",
 }: {
   entries: (Entry | string)[];
   selected?: string;
   onSelect: (path: string) => void;
-  reviewed?: ReadonlySet<string>;
+  labelPrefix?: string;
 }) {
   const root = useMemo(() => organize(entries), [entries]);
   const [closed, setClosed] = useState(new Set<string>());
@@ -102,22 +102,18 @@ export function FileTree({
               variant="ghost"
               size="sm"
               className="h-7 w-full justify-start gap-1.5 rounded-none pl-6 text-xs aria-pressed:bg-primary/10"
-              aria-label={reviewed ? "Show " + path : path}
-              aria-current={(reviewed && path === selected) || undefined}
+              aria-label={labelPrefix + path}
+              aria-current={path === selected || undefined}
               aria-pressed={path === selected}
               title={path}
               onClick={() => onSelect(path)}
             >
               <FileIcon path={path} />
               <span className="truncate">{path.slice(prefix.length)}</span>
-              {reviewed?.has(path) ? (
-                <Check aria-label="Reviewed" className="ml-auto text-success" />
-              ) : (
-                status && (
-                  <span title={status} className={"ml-auto font-mono " + statusColors[status]}>
-                    {status[0].toUpperCase()}
-                  </span>
-                )
+              {status && (
+                <span title={status} className={"ml-auto font-mono " + statusColors[status]}>
+                  {status[0].toUpperCase()}
+                </span>
               )}
             </Button>
           </li>

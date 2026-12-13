@@ -231,19 +231,15 @@ it("suppresses the click ring until keyboard navigation resumes", async () => {
   expect(tab.hasAttribute("data-pointer-focus")).toBe(false);
 });
 
-it("filters changed files, opens the selected diff and keeps reviewed files marked when clearing the filter", async () => {
+it("filters changed files and opens the selected diff after clearing the filter", async () => {
   render(<Dashboard />);
   fireEvent.mouseDown(await screen.findByRole("tab", { name: "Diff" }));
   const filter = await screen.findByRole("searchbox", { name: "Filter files" });
   fireEvent.change(filter, { target: { value: "selection.test" } });
   expect(screen.queryByText("web/src/run-list.tsx")).toBeNull();
-  const reviewed = screen.getByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" });
-  fireEvent.click(reviewed);
+  expect(screen.getByRole("button", { name: "Show web/src/selection.test.ts" })).toBeDefined();
   fireEvent.change(filter, { target: { value: "" } });
-  expect(screen.getByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" }).getAttribute("aria-checked")).toBe("true");
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Overview" }));
-  fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
-  expect((await screen.findByRole("checkbox", { name: "Reviewed web/src/selection.test.ts" })).getAttribute("aria-checked")).toBe("true");
+  expect(screen.getByRole("button", { name: "Show web/src/run-list.tsx" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Show web/src/history.ts" }));
   expect(screen.getByRole("button", { name: "web/src/history.ts" }).getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(screen.getByRole("button", { name: /Commits/ }));
@@ -260,15 +256,12 @@ it("shows the complete project sidebar as a standalone story", async () => {
   expect(screen.queryByRole("tablist")).toBeNull();
 });
 
-it("keeps report evidence, file progress and test actions in their respective views", async () => {
+it("keeps report evidence, file navigation and test actions in their respective views", async () => {
   render(<Dashboard />);
   expect(await screen.findByRole("region", { name: "Work report" })).toBeDefined();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
-  expect(await screen.findByText("0 of 8 reviewed")).toBeDefined();
-  fireEvent.click(screen.getByRole("checkbox", { name: "Reviewed web/src/run-list.tsx" }));
-  expect(screen.getByText("1 of 8 reviewed")).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Hide reviewed" }));
-  expect(screen.queryByText("web/src/run-list.tsx")).toBeNull();
+  expect(await screen.findByRole("navigation", { name: "Changed files" })).toBeDefined();
+  expect(screen.queryByText(/of 8 reviewed/)).toBeNull();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Tests" }));
   expect(screen.getByRole("button", { name: "Run history" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));

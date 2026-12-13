@@ -14,15 +14,15 @@ const { Passed } = composeStories(tests);
 it("opens the selected file from the work report", () => {
   render(<Ready />);
   fireEvent.click(screen.getByTitle("web/src/run-list.tsx"));
-  expect(screen.getByRole("checkbox", { name: "Reviewed web/src/run-list.tsx" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "web/src/run-list.tsx" }).getAttribute("aria-expanded")).toBe("true");
 });
 
-it("filters reviewed files without losing progress", () => {
+it("shows changed files without a review checklist", () => {
   render(<Changes />);
-  fireEvent.click(screen.getByRole("checkbox", { name: "Reviewed web/src/run-list.tsx" }));
-  fireEvent.click(screen.getByRole("button", { name: "Hide reviewed" }));
-  expect(screen.getByText("1 of 3 reviewed")).toBeDefined();
-  expect(screen.queryByRole("checkbox", { name: "Reviewed web/src/run-list.tsx" })).toBeNull();
+  expect(screen.getByRole("navigation", { name: "Changed files" })).toBeDefined();
+  expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: /Reviewed/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /Hide reviewed/ })).toBeNull();
 });
 
 it("opens the previous failed run and compares it to main", async () => {
@@ -39,10 +39,10 @@ it("does not advertise questions about a missing report", () => {
   expect(screen.queryByRole("button", { name: "Ask about this report" })).toBeNull();
 });
 
-it("does not imply a complete review when the server truncates the diff", () => {
+it("warns when the server truncates the diff", () => {
   const { Truncated } = composeStories(diffs);
   render(<Truncated />);
-  expect(screen.getByText(/loaded files reviewed/)).toBeDefined();
+  expect(screen.getByText("Showing part of the changes.")).toBeDefined();
   expect(screen.queryByRole("progressbar")).toBeNull();
 });
 
