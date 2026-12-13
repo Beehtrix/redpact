@@ -60,3 +60,38 @@ export const DesktopReview: Story = {
     await canvas.findByRole("navigation", { name: "Changed files" });
   },
 };
+
+const description = `
+<style>
+.flow { display:flex; align-items:center; gap:12px; padding:18px; background:var(--rp-soft); border-radius:10px; margin:16px 0; font-size:14px }
+.step { flex:1; min-width:0 }
+small { display:block; color:var(--rp-muted); font-size:13px }
+summary { color:var(--rp-fg); font-size:14px; font-weight:500 }
+@media(max-width:520px){ .flow{flex-direction:column; align-items:start} .arrow{transform:rotate(90deg)} }
+</style>
+<p>Refreshing the page now brings you back to the run you were reading. Each worktree remembers its own selection.</p>
+<div class="flow">
+<div class="step"><small>Selected run</small>Run #41</div>
+<span class="arrow">→</span>
+<div class="step"><small>Refresh</small>Check history</div>
+<span class="arrow">→</span>
+<div class="step"><small>Restored run</small>Run #41</div>
+</div>
+<details><summary>What if the saved run is gone?</summary>
+<p>When the saved run has expired, the latest available run opens. Switching worktrees leaves the original selection intact.</p>
+<button data-file="web/src/run-list.tsx">View run-list.tsx</button>
+</details>`;
+
+export const HtmlReport: Story = {
+  args: {
+    ...demo.args,
+    read: async (path, signal) => {
+      const value = await demo.args!.read!(path, signal);
+      if (path === "reports/history") {
+        const view = value as { summary: object };
+        return { ...view, summary: { ...view.summary, format: "html", text: description } };
+      }
+      return value;
+    },
+  },
+};

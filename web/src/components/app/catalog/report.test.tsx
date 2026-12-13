@@ -102,3 +102,28 @@ it("switches report versions from the title row and marks the current choice", a
   expect(screen.queryByText("Initial selection by branch.")).toBeNull();
   expect(trigger.textContent).toContain("v3");
 });
+
+it("sizes the report only from its opaque frame, including when content collapses", () => {
+  const { Html } = composeStories(reports);
+  render(<Html />);
+  const frame = screen.getByTitle("Work report") as HTMLIFrameElement;
+  function resize(height: unknown, source = frame.contentWindow, origin = "null") {
+    fireEvent(window, new MessageEvent("message", { source, origin, data: { redpact: "report-height", height } }));
+  }
+  resize(387.2);
+  expect(frame.style.height).toBe("388px");
+  resize(125);
+  resize(800, window);
+  resize(850, frame.contentWindow, "https://example.org");
+  resize(-45);
+  resize(Infinity);
+  resize("880");
+  expect(frame.style.height).toBe("125px");
+});
+
+it("offers a full screen view of the HTML description", () => {
+  const { Html } = composeStories(reports);
+  render(<Html />);
+  expect(screen.getByRole("heading", { name: "Description" })).toBeDefined();
+  expect(screen.getByRole("button", { name: "Expand report" })).toBeDefined();
+});
