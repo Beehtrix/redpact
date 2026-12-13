@@ -3,7 +3,6 @@ import { diffArrays } from "diff";
 import { SourceLine, useSyntax, useIdentifier } from "./source-code";
 import { FileIcon } from "./file-icon";
 import { ChevronRight } from "lucide-react";
-import { Checkbox } from "@/components/ui/checkbox";
 import type { FileStat, FileChange } from "@/api/generated/git";
 import { Button } from "@/components/ui/button";
 
@@ -31,22 +30,8 @@ function compare(file: FileChange) {
   });
 }
 
-// File header and review control adapted from Circle's DiffView (MIT, licenses/circle.txt).
-export function FileDiff({
-  file,
-  initial,
-  wrap = false,
-  stat,
-  reviewed,
-  onReview,
-}: {
-  file: FileChange;
-  initial: boolean;
-  wrap?: boolean;
-  stat?: FileStat;
-  reviewed?: boolean;
-  onReview?: (checked: boolean) => void;
-}) {
+// File header adapted from Circle's DiffView (MIT, licenses/circle.txt).
+export function FileDiff({ file, initial, wrap = false, stat }: { file: FileChange; initial: boolean; wrap?: boolean; stat?: FileStat }) {
   const [open, setOpen] = useState(initial);
   const [full, setFull] = useState(false);
   const chunks = useMemo(() => (open ? compare(file) : null), [open, file]);
@@ -75,17 +60,6 @@ export function FileDiff({
             <span className="text-success">+{stat.insertions}</span>
             {stat.deletions > 0 && <span className="text-destructive">−{stat.deletions}</span>}
           </span>
-        )}
-        {onReview && (
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
-            <Checkbox
-              className="size-3.5"
-              aria-label={"Reviewed " + file.path}
-              checked={reviewed}
-              onCheckedChange={(value) => onReview(value === true)}
-            />
-            <span className="hidden @min-[400px]:inline">Reviewed</span>
-          </label>
         )}
         {chunks?.some((c) => !c.added && !c.removed && c.count > 6) && (
           <Button size="xs" variant="ghost" onClick={() => setFull(!full)}>

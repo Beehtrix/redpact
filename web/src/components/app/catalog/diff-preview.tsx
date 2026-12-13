@@ -1,4 +1,3 @@
-import { useState } from "react";
 import type { FileChange } from "@/api/generated/git";
 import { ready } from "@/components/work/examples";
 import { ReviewDiff } from "../review-diff";
@@ -24,9 +23,8 @@ export function DiffPreview({
   state = "changes",
 }: {
   filePath?: string;
-  state?: "changes" | "truncated" | "empty" | "loading" | "failed" | "unavailable" | "reviewed";
+  state?: "changes" | "truncated" | "empty" | "loading" | "failed" | "unavailable";
 }) {
-  const [reviewed, setReviewed] = useState(() => new Set(state === "reviewed" ? [files[0].path] : []));
   const items: FileChange[] =
     state === "empty" ? [] : state === "unavailable" ? [{ path: "assets/icon.png", old: null, new: null, status: "modified" }] : files;
   return (
@@ -36,16 +34,6 @@ export function DiffPreview({
         filePath={filePath}
         stats={stats}
         commits={ready.commits}
-        reviewed={reviewed}
-        onReview={(path, checked) => {
-          const next = new Set(reviewed);
-          if (checked) {
-            next.add(path);
-          } else {
-            next.delete(path);
-          }
-          setReviewed(next);
-        }}
       />
     </div>
   );

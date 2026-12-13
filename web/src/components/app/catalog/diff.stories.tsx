@@ -10,7 +10,6 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 export const Changes: Story = {};
-export const PartlyReviewed: Story = { args: { state: "reviewed" } };
 export const Truncated: Story = { args: { state: "truncated" } };
 export const Unavailable: Story = { args: { state: "unavailable" } };
 export const Empty: Story = { args: { state: "empty" } };

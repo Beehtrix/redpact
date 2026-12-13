@@ -1,7 +1,5 @@
 import { InlineAlert } from "@/components/ui/alert";
 // Adapted from ln-dev7/circle components/common/reviews/review-diff.tsx (MIT, licenses/circle.txt).
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Popover } from "radix-ui";
 import { FileTree } from "./commit-files";
@@ -16,30 +14,23 @@ export function ReviewDiff({
   filePath,
   commits,
   stats,
-  reviewed,
-  onReview,
 }: {
   changes: { data?: Changes | null; loading: boolean; failed?: boolean };
   filePath: string;
   commits: Commit[];
   stats: FileStat[];
-  reviewed: ReadonlySet<string>;
-  onReview: (path: string, checked: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(filePath);
 
-  const [hideReviewed, setHideReviewed] = useState(false);
   const [showFiles, setShowFiles] = useState(true);
   const list = useRef<HTMLDivElement>(null);
   const counts = useMemo(() => new Map(stats.map((stat) => [stat.path, stat])), [stats]);
   const files = useMemo(() => {
-    const items = (changes.data?.files ?? []).filter(
-      (file) => (!hideReviewed || !reviewed.has(file.path)) && file.path.toLowerCase().includes(query.trim().toLowerCase()),
-    );
+    const items = (changes.data?.files ?? []).filter((file) => file.path.toLowerCase().includes(query.trim().toLowerCase()));
     const first = items.find((f) => f.path === filePath);
     return first ? [first, ...items.filter((f) => f !== first)] : items;
-  }, [changes.data, filePath, query, hideReviewed, reviewed]);
+  }, [changes.data, filePath, query]);
   const active = files.find((file) => file.path === selected) ?? files[0];
   function jump(path: string) {
     setSelected(path);
@@ -60,8 +51,6 @@ export function ReviewDiff({
       </p>
     );
   }
-  const total = changes.data.files.length;
-  const complete = changes.data.files.filter((item) => reviewed.has(item.path)).length;
   return (
     <div className="@container flex h-full flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
@@ -119,15 +108,6 @@ export function ReviewDiff({
           />
         </div>
       </div>
-      <div className="flex items-center gap-3 border-b bg-card px-4 py-1 text-xs text-muted-foreground">
-        {!changes.data.truncated && <Progress aria-label="File review progress" className="max-w-20" value={(complete / total) * 100} />}
-        <span>
-          {complete} of {total} {changes.data.truncated ? "loaded files reviewed" : "reviewed"}
-        </span>
-        <Button variant="ghost" size="xs" className="ml-auto" aria-pressed={hideReviewed} onClick={() => setHideReviewed(!hideReviewed)}>
-          {hideReviewed ? "Show reviewed" : "Hide reviewed"}
-        </Button>
-      </div>
       {changes.data.truncated && <p className="px-4 py-1 text-xs">Showing part of the changes.</p>}
       {!files.length ? (
         <p className="p-4 text-muted-foreground">No matching files</p>
@@ -138,7 +118,7 @@ export function ReviewDiff({
               aria-label="Changed files"
               className="flex max-h-36 shrink-0 flex-col gap-0.5 overflow-y-auto border-b p-2 @min-[600px]:max-h-none @min-[600px]:w-[28%] @min-[600px]:max-w-64 @min-[600px]:border-r @min-[600px]:border-b-0"
             >
-              <FileTree key={query} entries={files} selected={active?.path} onSelect={jump} reviewed={reviewed} />
+              <FileTree key={query} entries={files} selected={active?.path} onSelect={jump} labelPrefix="Show " />
             </nav>
           )}
           <div ref={list} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-3 @min-[820px]:p-5">
@@ -148,8 +128,6 @@ export function ReviewDiff({
                 file={file}
                 initial={i === 0 || (i < 10 && (file.old?.length ?? 0) + (file.new?.length ?? 0) < 500)}
                 stat={counts.get(file.path)}
-                reviewed={reviewed.has(file.path)}
-                onReview={(checked) => onReview(file.path, checked)}
               />
             ))}
           </div>
