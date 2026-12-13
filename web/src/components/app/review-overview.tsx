@@ -2,13 +2,20 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Select, SelectTrigger, SelectValue, SelectContent, SelectGroup, SelectItem } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu";
 import { ReportMarkdown } from "./report-markdown";
 import { ReportDocument } from "./report-document";
 import type { Read } from "./resource";
 import type { View } from "@/api/generated/report";
 
 import {
+  ChevronDown,
   ArrowLeft,
   ArrowUpRight,
   MessagesSquare,
@@ -79,10 +86,48 @@ export function ReviewOverview({
       className="mx-auto grid max-w-6xl items-start gap-8 px-5 py-6 @min-[720px]:px-8 @min-[640px]:grid-cols-[minmax(0,1fr)_minmax(180px,25%)] @min-[840px]:gap-14 @min-[840px]:px-12 @min-[840px]:py-9"
     >
       <div className="min-w-0">
-        <h1 className="text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">
-          {prefix && <span className="text-muted-foreground">{prefix}</span>}
-          {subject.slice(prefix?.length ?? 0)}
-        </h1>
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="min-w-0 text-2xl leading-tight font-semibold tracking-tight wrap-anywhere">
+            {prefix && <span className="text-muted-foreground">{prefix}</span>}
+            {subject.slice(prefix?.length ?? 0)}
+          </h1>
+          {!!view?.summary && !!view.versions && view.versions.length > 1 && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Report version"
+                  aria-description={"Version " + (older?.version ?? view.version)}
+                  className="gap-1 px-2 text-muted-foreground tabular-nums"
+                >
+                  v{older?.version ?? view.version}
+                  <ChevronDown className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" aria-label="Report versions" className="w-52 rounded-md">
+                <DropdownMenuRadioGroup
+                  value={String(older?.version ?? view.version)}
+                  onValueChange={(value) => {
+                    const next = Number(value);
+                    setVersion(next);
+                    onVersionChange?.(next);
+                  }}
+                >
+                  {view.versions.toReversed().map((item) => (
+                    <DropdownMenuRadioItem key={item.version} indicator="dot" value={String(item.version)}>
+                      <span className="font-medium tabular-nums">v{item.version}</span>
+                      <time className="text-xs text-muted-foreground" dateTime={item.submittedAt}>
+                        {new Date(item.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                      </time>
+                      {item.version === view.version && <span className="ml-auto text-xs text-muted-foreground">Latest</span>}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
+        </div>
         <div className="mt-2 flex min-h-6 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
           {author && (
             <>
@@ -107,36 +152,6 @@ export function ReviewOverview({
               {label(tree)}
             </code>
           </div>
-          {!!view?.summary && !!view.versions && view.versions.length > 1 && (
-            <Select
-              value={String(older?.version ?? view.version)}
-              onValueChange={(v) => {
-                setVersion(Number(v));
-                onVersionChange?.(Number(v));
-              }}
-            >
-              <SelectTrigger
-                aria-label="Report version"
-                size="sm"
-                className="gap-1 border-transparent bg-transparent px-1.5 text-xs shadow-none hover:bg-accent data-[size=sm]:h-6 dark:bg-transparent"
-              >
-                <SelectValue>v{older?.version ?? view.version}</SelectValue>
-              </SelectTrigger>
-              <SelectContent position="popper" align="end" sideOffset={5} className="min-w-48 rounded-xl p-1 shadow-md">
-                <SelectGroup>
-                  {view.versions.toReversed().map((item) => (
-                    <SelectItem key={item.version} value={String(item.version)}>
-                      <span className="font-medium">v{item.version}</span>{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {new Date(item.submittedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
-                      </span>
-                      {item.version === view.version ? " Latest" : ""}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          )}
         </div>
         {older && <p className="mt-3 text-xs text-muted-foreground">Earlier summary · Status and files reflect the current worktree.</p>}
         <div className="mt-6">
