@@ -8,7 +8,7 @@ Redpact는 에이전트가 일하는 worktree마다 프로젝트에 이미 있�
 작업 보고서에 남깁니다. 사람은 Git 그래프에서 보고서를 읽은 뒤 Redpact에
 머지를 요청합니다.
 
-![Redpact 대시보드: 에이전트 worktree의 Git 그래프, ready 상태인 브랜치의 작업 보고서와 Ask 채팅, 통과한 테스트와 변경 내용, Agents 페이지](./images/dashboard-light.gif)
+![Redpact 대시보드에서 Git 그래프, 워크트리 보고서, 파일 변경 내용과 테스트 명령을 확인하고 Agent 패널에서 대화하는 모습](./images/dashboard-light.gif)
 
 ## Redpact가 하는 일
 

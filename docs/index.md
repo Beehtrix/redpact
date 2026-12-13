@@ -8,7 +8,7 @@ dependencies. It compares failures with the base branch and records the logs
 and verdict in a work report. You review the report on the Git graph, then
 ask Redpact to merge the branch.
 
-![The Redpact dashboard: the Git graph of agent worktrees, a ready branch's work report and its Ask chat, its passing tests and changes, and the Agents page](./images/dashboard-light.gif)
+![Redpact dashboard showing the Git graph, a worktree report, file diffs, test commands and a conversation in the Agent panel](./images/dashboard-light.gif)
 
 ## What Redpact does
 
