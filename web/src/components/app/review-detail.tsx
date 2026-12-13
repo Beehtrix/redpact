@@ -174,7 +174,7 @@ export function ReviewDetail({
     <div className="flex h-full flex-col overflow-hidden">
       <WorktreeHeader
         tree={tree}
-        files={view?.facts.files}
+        files={tab === "Diff" && changes.data?.total ? undefined : view?.facts.files}
         busy={busy}
         running={running}
         base={tab === "Overview" ? undefined : base}

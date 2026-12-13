@@ -1,4 +1,5 @@
 {
+  "report": {"style": ".redpact/report-style.md"},
   "workspace": {
     "image": "redpact-dev:go1.26.5-node24",
     "keep": "session",

@@ -235,6 +235,8 @@ it("filters changed files and opens the selected diff after clearing the filter"
   render(<Dashboard />);
   fireEvent.mouseDown(await screen.findByRole("tab", { name: "Diff" }));
   const filter = await screen.findByRole("searchbox", { name: "Filter files" });
+  expect(screen.getAllByText("+146")).toHaveLength(1);
+  expect(screen.getByRole("tabpanel").textContent).toContain("+146−32");
   fireEvent.change(filter, { target: { value: "selection.test" } });
   expect(screen.queryByText("web/src/run-list.tsx")).toBeNull();
   expect(screen.getByRole("button", { name: "Show web/src/selection.test.ts" })).toBeDefined();
