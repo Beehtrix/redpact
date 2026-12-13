@@ -24,7 +24,7 @@ const (
 	// boardTested nor received a report on, such as one an agent or a person
 	// made by hand.
 	GroupUnsubmitted Group = "unsubmitted"
-	// GroupDone: merged.
+	// GroupDone: merged or delivered as an open pull request.
 	GroupDone Group = "done"
 )
 
@@ -135,6 +135,19 @@ func NewInbox(project string, rows []Row) Inbox {
 	return in
 }
 
+// Unmerged keeps open pull requests, even though their delivery is done.
+func (in Inbox) Unmerged() Inbox {
+	rows := make([]Row, 0, len(in.Rows))
+	for _, row := range in.Rows {
+		if !slices.ContainsFunc(row.Reasons, func(reason Reason) bool { return reason.Kind == KindMerged }) {
+			rows = append(rows, row)
+		}
+	}
+	result := NewInbox(in.ProjectID, rows)
+	result.Warnings = in.Warnings
+	return result
+}
+
 // Classify places a checkout. last is its latest run, full the run its
 // verdict comes from; either may be nil.
 func Classify(it Item, last, full *evidence.Run) Row {
@@ -188,6 +201,10 @@ func place(it Item, last, full *evidence.Run) (Group, []Reason) {
 	// BoardGit says it is merged whoever merged it, so a report or a delivery
 	// that has not heard of it yet does not hold it back.
 	case it.Delivery.State == evidence.DeliveryStateMerged || state == "merged" || it.Landed:
+		// A previous merge does not cover new commits or working changes.
+		if ownWork(it) {
+			return GroupUnsubmitted, []Reason{{Kind: KindUnsubmittedWork, Count: deref(it.Ahead)}}
+		}
 		return GroupDone, []Reason{{Kind: KindMerged}}
 	// An open pull request is as far as Redpact takes the work; the rest
 	// is for people on GitHub.
