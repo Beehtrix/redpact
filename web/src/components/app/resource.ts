@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+export type Read = (path: string, signal: AbortSignal) => Promise<unknown>;
+export async function readApi(path: string, signal: AbortSignal) {
+  const response = await fetch("/api/v1/" + path, { signal });
+  if (!response.ok) {
+    throw Object.assign(new Error("Request failed"), { status: response.status });
+  }
+  return response.headers.get("content-type")?.startsWith("text/plain") ? response.text() : response.json();
+}
+
+export function useResource<T>(read: Read, path: string, revision: number) {
+  const [state, setState] = useState<{ path: string; revision: number; data?: T; failed?: boolean }>();
+  useEffect(() => {
+    if (!path) {
+      return;
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    read(path, signal).then(
+      (data) => {
+        if (!signal.aborted) {
+          setState({ path, revision, data: data as T });
+        }
+      },
+      () => {
+        if (!signal.aborted) {
+          setState({ path, revision, failed: true });
+        }
+      },
+    );
+    return () => controller.abort();
+  }, [read, path, revision]);
+  if (!path || state?.path !== path) {
+    return { loading: !!path, data: undefined, failed: false };
+  }
+  return { ...state, loading: state.revision !== revision };
+}
+
+export type Write = (path: string, body?: object) => Promise<unknown>;
+export async function writeApi(path: string, body?: object) {
+  const response = await fetch("/api/v1/" + path, {
+    method: body ? "POST" : "DELETE",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw Object.assign(new Error("Request failed"), { status: response.status });
+  }
+  return response.json();
+}
+
+const inboxEvents = new Set([
+  "checkout.changed",
+  "run.queued",
+  "run.started",
+  "run.finished",
+  "merge.state",
+  "report.updated",
+  "agent.started",
+  "agent.finished",
+  "stack.changed",
+  "diagram.updated",
+]);
+
+export function watchInbox(refresh: () => void) {
+  let timer: number | undefined;
+  function schedule() {
+    if (document.hidden || timer !== undefined) {
+      return;
+    }
+    timer = window.setTimeout(() => {
+      timer = undefined;
+      refresh();
+    }, 250);
+  }
+  const stream = typeof EventSource === "undefined" ? null : new EventSource("/api/v1/events");
+  if (stream) {
+    stream.addEventListener("message", (event) => {
+      if (inboxEvents.has(JSON.parse(event.data).type)) {
+        schedule();
+      }
+    });
+  }
+  // Git watchers can miss changes on remote filesystems.
+  const fallback = window.setInterval(schedule, 60000);
+  window.addEventListener("focus", schedule);
+  document.addEventListener("visibilitychange", schedule);
+  return () => {
+    stream?.close();
+    clearInterval(fallback);
+    clearTimeout(timer);
+    window.removeEventListener("focus", schedule);
+    document.removeEventListener("visibilitychange", schedule);
+  };
+}

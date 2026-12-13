@@ -10,5 +10,13 @@
   "arrowParens": "always",
   "endOfLine": "lf",
   "sortPackageJson": false,
-  "ignorePatterns": ["src/ui/glasscn/**", "src/api/generated/**", "dist/**", "public/**", "patches/**", "licenses/**", "package-lock.json"]
+  "ignorePatterns": [
+    "src/api/generated/**",
+    "dist/**",
+    "storybook-static/**",
+    "public/**",
+    "patches/**",
+    "licenses/**",
+    "package-lock.json"
+  ]
 }
