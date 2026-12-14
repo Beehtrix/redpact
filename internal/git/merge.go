@@ -94,21 +94,29 @@ func branchFiles(ctx context.Context, root, base, tip string, limit int) ([]File
 	if err != nil {
 		return nil, err
 	}
+	files, _ := parseNumstat(strings.Split(out, "\x00"), limit)
+	return files, nil
+}
+
+func parseNumstat(records []string, limit int) ([]FileStat, DiffStat) {
 	files := []FileStat{}
-	for _, rec := range strings.Split(out, "\x00") {
-		// "<insertions>\t<deletions>\t<path>", with "-" for a binary file.
+	var total DiffStat
+	for _, rec := range records {
 		f := strings.SplitN(rec, "\t", 3)
 		if len(f) != 3 {
 			continue
 		}
-		if len(files) == limit {
-			break
-		}
+		// Git reports "-" for binary files, which count as changed but add no lines.
 		ins, _ := strconv.Atoi(f[0])
 		del, _ := strconv.Atoi(f[1])
-		files = append(files, FileStat{Path: f[2], Insertions: ins, Deletions: del})
+		total.Changed++
+		total.Insertions += ins
+		total.Deletions += del
+		if len(files) < limit {
+			files = append(files, FileStat{Path: f[2], Insertions: ins, Deletions: del})
+		}
 	}
-	return files, nil
+	return files, total
 }
 
 // DiffStat sums what differs between the commit where HEAD in dir left base
@@ -128,19 +136,7 @@ func (c CLI) DiffStat(ctx context.Context, dir, base string) (DiffStat, error) {
 	if err != nil {
 		return DiffStat{}, err
 	}
-	var stat DiffStat
-	for _, rec := range strings.Split(out, "\x00") {
-		// "<insertions>\t<deletions>\t<path>", with "-" for a binary file.
-		f := strings.SplitN(rec, "\t", 3)
-		if len(f) != 3 {
-			continue
-		}
-		stat.Changed++
-		ins, _ := strconv.Atoi(f[0])
-		del, _ := strconv.Atoi(f[1])
-		stat.Insertions += ins
-		stat.Deletions += del
-	}
+	_, stat := parseNumstat(strings.Split(out, "\x00"), 0)
 	untracked, err := output(ctx, root, "ls-files", "-z", "--others", "--exclude-standard")
 	if err != nil {
 		return DiffStat{}, err

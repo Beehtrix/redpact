@@ -95,6 +95,11 @@ export interface FileChange {
  * Changes is a capped list of file changes.
  */
 export interface Changes {
+  /**
+   * For tree comparisons, Stats covers the listed files and Total includes omitted files.
+   */
+  stats?: FileStat[];
+  total?: DiffStat;
   files: FileChange[];
   truncated: boolean;
   /**

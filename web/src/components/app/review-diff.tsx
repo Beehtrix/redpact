@@ -7,6 +7,7 @@ import { Check, GitCommitHorizontal, ListFilter, Search } from "lucide-react";
 import { useMemo, useState, useRef } from "react";
 import type { Changes, FileStat } from "@/api/generated/git";
 import type { Commit } from "@/api/generated/report";
+import { LineCounts } from "./line-counts";
 import { FileDiff } from "./file-diff";
 
 export function ReviewDiff({
@@ -25,7 +26,8 @@ export function ReviewDiff({
 
   const [showFiles, setShowFiles] = useState(true);
   const list = useRef<HTMLDivElement>(null);
-  const counts = useMemo(() => new Map(stats.map((stat) => [stat.path, stat])), [stats]);
+  const fileStats = changes.data?.stats ?? stats;
+  const counts = useMemo(() => new Map(fileStats.map((stat) => [stat.path, stat])), [fileStats]);
   const files = useMemo(() => {
     const items = (changes.data?.files ?? []).filter((file) => file.path.toLowerCase().includes(query.trim().toLowerCase()));
     const first = items.find((f) => f.path === filePath);
@@ -51,6 +53,7 @@ export function ReviewDiff({
       </p>
     );
   }
+  const total = changes.data.total;
   return (
     <div className="@container flex h-full flex-col overflow-hidden">
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
@@ -61,7 +64,11 @@ export function ReviewDiff({
             className="inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 font-medium aria-pressed:bg-accent"
           >
             <ListFilter className="size-3.5" />
-            Files<span className="text-muted-foreground">{files.length}</span>
+            Files
+            <span className="text-muted-foreground">
+              {files.length}
+              {total && total.changed !== files.length && ` of ${total.changed}`}
+            </span>
           </button>
           <Popover.Root>
             <Popover.Trigger asChild>
@@ -96,16 +103,23 @@ export function ReviewDiff({
             </Popover.Portal>
           </Popover.Root>
         </div>
-        <div className="relative min-w-0 flex-1 max-w-52">
-          <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            type="search"
-            aria-label="Filter files"
-            placeholder="Filter files…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="h-7 pl-7 text-xs md:text-xs"
-          />
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          {total && (
+            <span className="flex" title="Total line changes">
+              <LineCounts stat={total} />
+            </span>
+          )}
+          <div className="relative min-w-0 max-w-52">
+            <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              aria-label="Filter files"
+              placeholder="Filter files…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="h-7 pl-7 text-xs md:text-xs"
+            />
+          </div>
         </div>
       </div>
       {changes.data.truncated && <p className="px-4 py-1 text-xs">Showing part of the changes.</p>}
@@ -118,7 +132,7 @@ export function ReviewDiff({
               aria-label="Changed files"
               className="flex max-h-36 shrink-0 flex-col gap-0.5 overflow-y-auto border-b p-2 @min-[600px]:max-h-none @min-[600px]:w-[28%] @min-[600px]:max-w-64 @min-[600px]:border-r @min-[600px]:border-b-0"
             >
-              <FileTree key={query} entries={files} selected={active?.path} onSelect={jump} labelPrefix="Show " />
+              <FileTree counts={counts} key={query} entries={files} selected={active?.path} onSelect={jump} labelPrefix="Show " />
             </nav>
           )}
           <div ref={list} className="min-w-0 flex-1 space-y-4 overflow-y-auto p-3 @min-[820px]:p-5">

@@ -21,8 +21,20 @@ it("shows changed files without a review checklist", () => {
   render(<Changes />);
   expect(screen.getByRole("navigation", { name: "Changed files" })).toBeDefined();
   expect(screen.queryByRole("progressbar")).toBeNull();
+  expect(screen.getByRole("button", { name: "Show web/src/run-list.test.tsx" }).textContent).toContain("+3");
+  expect(screen.queryByText("+0")).toBeNull();
   expect(screen.queryByRole("checkbox", { name: /Reviewed/ })).toBeNull();
   expect(screen.queryByRole("button", { name: /Hide reviewed/ })).toBeNull();
+});
+
+it("keeps full diff totals visible when filtering a capped list", () => {
+  const { Truncated } = composeStories(diffs);
+  render(<Truncated />);
+  expect(screen.getByRole("button", { name: /Files/ }).textContent).toContain("3 of 5");
+  fireEvent.change(screen.getByRole("searchbox", { name: "Filter files" }), { target: { value: "latest" } });
+  expect(screen.getByRole("button", { name: /Files/ }).textContent).toContain("1 of 5");
+  expect(screen.getByText("+12")).toBeDefined();
+  expect(screen.getByText("−6")).toBeDefined();
 });
 
 it("opens the previous failed run and compares it to main", async () => {

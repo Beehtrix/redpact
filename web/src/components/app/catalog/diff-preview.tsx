@@ -27,10 +27,20 @@ export function DiffPreview({
 }) {
   const items: FileChange[] =
     state === "empty" ? [] : state === "unavailable" ? [{ path: "assets/icon.png", old: null, new: null, status: "modified" }] : files;
+  const total =
+    state === "truncated"
+      ? { changed: 5, insertions: 12, deletions: 6 }
+      : state === "changes"
+        ? { changed: 3, insertions: 4, deletions: 2 }
+        : undefined;
   return (
     <div className="h-dvh bg-card">
       <ReviewDiff
-        changes={{ data: { files: items, truncated: state === "truncated" }, loading: state === "loading", failed: state === "failed" }}
+        changes={{
+          data: { files: items, total, truncated: state === "truncated" },
+          loading: state === "loading",
+          failed: state === "failed",
+        }}
         filePath={filePath}
         stats={stats}
         commits={ready.commits}

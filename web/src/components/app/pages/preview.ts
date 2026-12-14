@@ -42,6 +42,7 @@ const data: Record<string, unknown> = {
     },
   },
   "checkouts/history/changes": {
+    total: { changed: 8, insertions: 146, deletions: 32 },
     files: Array.from({ length: 8 }, (_, i) => ({
       path: paths[i],
       status: "modified",

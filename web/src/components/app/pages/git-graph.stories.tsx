@@ -38,20 +38,23 @@ export const LargeCommit: Story = {
         return { ...graph, commits: [...graph.commits, ...older] };
       }
       if (path.endsWith("/changes")) {
+        const files = Array.from({ length: 40 }, (_, index) => ({
+          path: index === 0 ? "web/src/history.ts" : "web/src/history/entry-" + index + ".ts",
+          status: "added",
+          old: null,
+          new: Array.from(
+            { length: 90 },
+            (_value, line) =>
+              "export const run" +
+              line +
+              " = " +
+              JSON.stringify({ id: line, branch: "feat/run-history", selected: line === 41, file: index }),
+          ),
+        }));
         return {
-          files: Array.from({ length: 40 }, (_, index) => ({
-            path: index === 0 ? "web/src/history.ts" : "web/src/history/entry-" + index + ".ts",
-            status: "added",
-            old: null,
-            new: Array.from(
-              { length: 90 },
-              (_value, line) =>
-                "export const run" +
-                line +
-                " = " +
-                JSON.stringify({ id: line, branch: "feat/run-history", selected: line === 41, file: index }),
-            ),
-          })),
+          files,
+          stats: files.map((file) => ({ path: file.path, insertions: file.new.length, deletions: 0 })),
+          total: { changed: files.length, insertions: 3600, deletions: 0 },
           truncated: false,
         };
       }
