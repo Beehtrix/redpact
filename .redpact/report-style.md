@@ -1,14 +1,17 @@
 # Overview reports
 
-Give the reviewer a working illustration of the change in the inline HTML report.
-Open with a short explanation of the outcome. Keep the main evidence visible
-alongside the example, including the most important limitation.
+Write for someone deciding whether the change makes sense. Start with the
+situation that prompted it and what the reader can now do. Walk through a
+concrete example, explaining the decision, its consequences and any important
+tradeoff. Give enough context to understand the change without opening the diff.
 
-For a UI change, let the reader try the key interaction and see its effect.
-For behavior or data changes, use a small comparison or a diagram that explains
-the decision. Use real results when available and label sample data clearly.
-Choose a static example when a control would add no useful information.
+Keep the inline HTML focused on the explanation. Leave file lists, commit
+history, diff links, search controls and test inventories to the existing
+views. Mention a verification result when it supports a claim, and make any
+remaining uncertainty visible.
 
-Follow the app's typography, spacing and theme. Keep the example readable with
-the Agent panel open. Link relevant files directly to Diff. Close with what
-was verified and what remains uncertain.
+Use the app's typography, spacing and theme to make the explanation easy to
+scan, even with the Agent panel open. A small diagram, annotated comparison
+or interactive example can clarify a subtle point. Include one only when it
+helps the reader understand the behavior. Label illustrative values clearly
+and keep the central insight visible before any interaction.
