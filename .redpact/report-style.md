@@ -10,8 +10,7 @@ history, diff links, search controls and test inventories to the existing
 views. Mention a verification result when it supports a claim, and make any
 remaining uncertainty visible.
 
-Use the app's typography, spacing and theme to make the explanation easy to
-scan, even with the Agent panel open. A small diagram, annotated comparison
-or interactive example can clarify a subtle point. Include one only when it
-helps the reader understand the behavior. Label illustrative values clearly
-and keep the central insight visible before any interaction.
+Give the main visual as much room as the explanation needs. Follow the
+work report guide for examples and visual design. Inherit Overview's
+type and theme, align with its text, and keep the content readable when
+the Agent panel opens. Let the surrounding page handle scrolling.
