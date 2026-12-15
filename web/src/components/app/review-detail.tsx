@@ -123,7 +123,7 @@ export function ReviewDetail({
       ? "Couldn’t refresh the worktree."
       : settled || merging || (!view && report.loading)
         ? ""
-        : mergeBlocker(view, verdict?.state, base, tree.branch, running);
+        : mergeBlocker(view, base, tree.branch, running);
   const ready = !reason && !waiting && !settled && !merging && (view?.state === "review" || retry);
   const statusLabel = failed
     ? "Unavailable"

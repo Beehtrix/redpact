@@ -516,8 +516,11 @@ it("groups the overview title and branch metadata and keeps merge guidance out o
   expect(overview.getByRole("heading", { level: 1 }).textContent).not.toContain("#");
   expect(overview.getByRole("heading", { name: "Status" })).toBeDefined();
   expect(overview.getByLabelText("Branch comparison").textContent).toContain("main");
-  expect(screen.queryByText("A current full test run is required.")).toBeNull();
-  expect(screen.getByRole("button", { name: "Merge" }).getAttribute("aria-description")).toMatch(/full test run/i);
+  // A stale verdict does not stop a merge: the merge manager tests the
+  // merged code itself.
+  const merge = screen.getByRole("button", { name: "Merge" });
+  expect(merge.getAttribute("aria-description")).toBeNull();
+  expect(merge.hasAttribute("disabled")).toBe(false);
 });
 
 it("keeps the long HTML example mounted when opening the Agent panel", async () => {
