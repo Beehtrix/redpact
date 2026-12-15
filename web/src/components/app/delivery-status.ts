@@ -1,4 +1,4 @@
-import type { Delivery, State } from "@/api/generated/evidence";
+import type { Delivery } from "@/api/generated/evidence";
 import type { View } from "@/api/generated/report";
 
 const phases = {
@@ -29,7 +29,11 @@ export function deliveryStatus(view: View | undefined, delivery: Delivery | unde
   }
 }
 
-export function mergeBlocker(view: View | undefined, verdict: State | undefined, base: string | null, branch: string, running: boolean) {
+// mergeBlocker says why a merge cannot be asked for now, or "" when it can.
+// Asking to merge is the person's decision on the report, so only the
+// report's state stops it, never the last verdict: the merge manager merges
+// the branch and runs the tests on the merged code itself.
+export function mergeBlocker(view: View | undefined, base: string | null, branch: string, running: boolean) {
   if (!view?.summary) {
     return "Merge and Agent need a work report.";
   }
@@ -44,12 +48,6 @@ export function mergeBlocker(view: View | undefined, verdict: State | undefined,
   }
   if (running) {
     return "Waiting for test results.";
-  }
-  if (verdict === "blocked") {
-    return "Tests block this merge.";
-  }
-  if (verdict !== "ready" || view.facts.verdict?.state !== "ready") {
-    return "A current full test run is required.";
   }
   return "";
 }
