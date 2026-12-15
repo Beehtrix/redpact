@@ -74,23 +74,54 @@ What `redpact result` prints, and what each delivery means, is in
    the work is about the repository's UI.
 4. This section.
 
-### Structure
+### Show the change
 
-Start with one or two sentences explaining what changed for the reader
-and why it matters. Overview already shows the title, author, branches,
-version, status, tests, files and activity. Leave those to the app.
-Skip page headers, navigation, outer cards, a second Description heading
-and code diffs. Link directly to relevant files with `data-file`.
+Write for someone deciding whether to merge without reading the diff.
+Open with the situation that prompted the work and what the reader can
+now do. Pick one concrete case that makes the difference easy to see.
+Carry that same case through the explanation, including the decision,
+its cost and any remaining uncertainty.
 
-Show how it works with a concrete example when useful. A before/after
-switch can compare a UI change, a flow diagram can explain a new path,
-and a chart can show measured performance. Explain key decisions and
-tradeoffs next to the example. Include manual checks, remaining risks
-and gaps in verification where relevant.
+Design the main visual around the part a reader would otherwise have to
+reconstruct. Give it enough room near the opening to read at a glance.
+Choose the form that best explains this particular change.
+
+| Change | What to show |
+| --- | --- |
+| UI change | Recreate the affected part of the screen in HTML and CSS. Let the reader try the action and see the resulting state. |
+| Bug fix | Replay the failing input before and after the fix. Mark the first point where the outcomes diverge. |
+| Workflow or state transition | Trace one event through the system. Label what triggers each step and highlight the changed path. |
+| API or CLI | Pair a realistic request or command with its output. Annotate the value that changes the caller's next decision. |
+| Architecture | Draw the relevant dependencies at the same scale before and after. Show which component now owns the decision. |
+| Measured result | Plot the baseline and result on a common scale. Include units, conditions and the practical effect of the difference. |
+
+For example, show a retry fix on a shared timeline. Align both attempts
+at the timeout, then mark where a second charge used to occur and where
+the saved result now returns. Put the reason for reusing the result
+beside that point. A simple wording change may need only the two lines
+of copy in context.
+
+### Visual hierarchy
+
+- Lead with the finding. Give sections headings that state what happens,
+  such as "A retry reuses the first payment". Place evidence and caveats
+  beside the claim they qualify.
+- Align comparable elements and keep unchanged parts quiet. Use spacing,
+  type weight and contrast to guide the eye to the changed detail.
+  Reserve accents for information that carries meaning. Check light and
+  dark themes, including labels and controls inside the illustration.
+- Make the initial view explain the result on its own. Add a switch,
+  replay or input when trying another state teaches the reader something.
+  Keep the surrounding layout stable as the example changes and make
+  the starting state easy to recover.
+- Keep the composition specific to the work. Skip decorative banners,
+  repeated metric cards and controls that imitate unavailable actions.
 
 ### Layout
 
-Write only the content inside the body. Set the language on the outer
+Overview supplies the title, author, branches, version, status, tests,
+files and activity. Omit duplicate headers, navigation, outer frames
+and code diffs. Write only the content inside the body. Set the language on the outer
 element, for example `<section lang="ko">`. Inherit the app's typography,
 use small section headings and use `--rp-mono` for code and paths.
 Keep the outer edges flush with the surrounding text. Scope styles to
@@ -105,13 +136,12 @@ that set the frame height. Redpact measures the body as content changes.
 
 ### Substance
 
-Use the numbers that matter and explain what they mean. Check everyCheck every
-claim against the code and the test results. Use the real names, values
-and outputs from the work, never invented ones; when a figure is an
-example, say so once in a small line. Everything the reader needs is
-visible at load; only long reference material folds into `<details>`.
-Tabs, switches and sliders are welcome when they let the reader see one
-thing at a time, and every control drives what it sits beside.
+Check each claim against the code and available evidence. Use actual
+values and outputs when available. Label illustrative data once near
+the example. Distinguish a simulation from an observed result. Mention
+what still needs a manual check and why it matters. Keep the conclusion
+and important limitations visible, even if scripts fail. Reserve
+`<details>` for longer supporting material.
 
 ### Responsive content
 
