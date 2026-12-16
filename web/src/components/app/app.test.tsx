@@ -17,40 +17,40 @@ afterEach(() => {
 
 it("keeps the conversation across tabs and isolates worktrees", async () => {
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  fireEvent.click(await screen.findByRole("button", { name: "feat/vacancy-alerts" }));
   expect(screen.getByRole("button", { name: "Merge" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   const input = screen.getByPlaceholderText("Ask or request a change…");
   fireEvent.change(input, { target: { value: "What changed?" } });
   fireEvent.click(await screen.findByRole("button", { name: /View tests/ }));
-  expect(await screen.findByText("go test ./...")).toBeDefined();
+  expect(await screen.findByText("kafka")).toBeDefined();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByDisplayValue("What changed?")).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Send message" }));
   expect(await screen.findByText("What changed?")).toBeDefined();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
-  expect(await screen.findByText("web/src/run-list.tsx")).toBeDefined();
+  expect(await screen.findByText("src/main/kotlin/waitlist/VacancyAlerts.kt")).toBeDefined();
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByText("What changed?")).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
+  fireEvent.click(screen.getByRole("button", { name: "fix/duplicate-signup" }));
   expect(screen.queryByText("What changed?")).toBeNull();
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(true);
 });
 
 it("finds a worktree with the keyboard", async () => {
   render(<Dashboard />);
-  await screen.findByRole("button", { name: "fix/cache" });
+  await screen.findByRole("button", { name: "fix/duplicate-signup" });
   fireEvent.keyDown(window, { key: "k", metaKey: true });
   const search = screen.getByRole("textbox");
-  fireEvent.change(search, { target: { value: "setup" } });
+  fireEvent.change(search, { target: { value: "search" } });
   fireEvent.keyDown(search, { key: "Enter" });
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(screen.getByRole("button", { name: "feat/setup" }).getAttribute("aria-current")).toBe("true");
+  expect(screen.getByRole("button", { name: "feat/waitlist-search" }).getAttribute("aria-current")).toBe("true");
 });
 
 it("keeps theme settings accessible", async () => {
   render(<Dashboard />);
-  await screen.findByRole("button", { name: "fix/cache" });
+  await screen.findByRole("button", { name: "fix/duplicate-signup" });
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   fireEvent.click(screen.getByRole("switch", { name: "Dark mode" }));
   expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -66,11 +66,11 @@ it("distinguishes an empty project list from a failed request", async () => {
 
 it("clears checkout selection when switching projects", async () => {
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole("button", { name: "fix/cache" }));
+  fireEvent.click(await screen.findByRole("button", { name: "fix/duplicate-signup" }));
   fireEvent.keyDown(screen.getByRole("button", { name: /Switch project/ }), { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Web console" }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Parent app" }));
   expect(await within(screen.getByRole("main")).findByText("No unmerged worktrees")).toBeDefined();
-  expect(screen.queryByRole("button", { name: "fix/cache" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "fix/duplicate-signup" })).toBeNull();
 });
 
 it("closes the mobile drawer on selection", async () => {
@@ -78,47 +78,47 @@ it("closes the mobile drawer on selection", async () => {
   render(<Dashboard />);
   fireEvent.click(screen.getByRole("button", { name: "Toggle sidebar" }));
   const drawer = await screen.findByRole("dialog");
-  fireEvent.click(await within(drawer).findByRole("button", { name: "fix/cache" }));
+  fireEvent.click(await within(drawer).findByRole("button", { name: "fix/duplicate-signup" }));
   expect(screen.queryByRole("dialog")).toBeNull();
-  expect(await screen.findByRole("heading", { name: "fix/cache" })).toBeDefined();
+  expect(await screen.findByRole("heading", { name: "fix/duplicate-signup" })).toBeDefined();
 });
 
 it("requests the reviewed version and target only on an explicit merge", async () => {
   const write = vi.fn(async () => ({}));
   render(<Dashboard write={write} />);
-  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
-  await screen.findByText(/Work report · v3/);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/vacancy-alerts" }));
+  await screen.findByText(/Work report · v2/);
   expect(write).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Merge" }));
-  expect(write).toHaveBeenCalledWith("checkouts/history:deliver", { version: 3, how: "merge", into: "main" });
+  expect(write).toHaveBeenCalledWith("checkouts/vacancy:deliver", { version: 2, how: "merge", into: "main" });
   const message = await screen.findByText("Merge requested.");
   expect(message.closest("[data-sonner-toast]")).not.toBeNull();
 });
 it("starts a full run from the selected worktree menu", async () => {
   const write = vi.fn(async () => ({ id: "demo" }));
   render(<Dashboard write={write} />);
-  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  fireEvent.click(await screen.findByRole("button", { name: "feat/vacancy-alerts" }));
   fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitem", { name: "Run all tests" }));
-  expect(write).toHaveBeenCalledWith("checkouts/history/runs", { scope: "full" });
-  await screen.findByText("Unit tests");
+  expect(write).toHaveBeenCalledWith("checkouts/vacancy/runs", { scope: "full" });
+  await screen.findByText("kafka");
 });
 
 it("enables merge again after a fresh full run finishes ready", async () => {
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
-  await screen.findByText(/Work report · v3/);
+  fireEvent.click(await screen.findByRole("button", { name: "feat/vacancy-alerts" }));
+  await screen.findByText(/Work report · v2/);
   fireEvent.keyDown(screen.getByRole("button", { name: "More actions" }), { key: "Enter" });
   fireEvent.click(await screen.findByRole("menuitem", { name: "Run all tests" }));
-  await screen.findByText("Passed");
+  expect((await screen.findAllByText("Passed")).length).toBeGreaterThan(0);
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(false);
 });
 
 it("keeps one sidebar toggle in the active header on desktop", async () => {
   render(<Dashboard />);
-  await screen.findByRole("button", { name: "feat/run-history" });
-  for (const name of ["Git Graph", "feat/run-history"]) {
+  await screen.findByRole("button", { name: "feat/vacancy-alerts" });
+  for (const name of ["Git Graph", "feat/vacancy-alerts"]) {
     if (name === "Git Graph") {
       fireEvent.keyDown(window, { key: "k", metaKey: true });
       fireEvent.change(screen.getByRole("textbox"), { target: { value: "Git Graph" } });
@@ -142,21 +142,23 @@ it("keeps one sidebar toggle in the active header on desktop", async () => {
 
 it("embeds review tabs and their panel directly in the workspace", async () => {
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  fireEvent.click(await screen.findByRole("button", { name: "feat/vacancy-alerts" }));
   const list = screen.getByRole("tablist");
   expect(list.getAttribute("data-variant")).toBe("default");
   expect(list.closest('[data-slot="card"]')).toBeNull();
   const content = list.closest('[data-slot="tabs"]');
   expect(content?.contains(screen.getByRole("tabpanel"))).toBe(true);
   fireEvent.mouseDown(screen.getByRole("tab", { name: /Diff/ }));
-  expect(content?.contains(await screen.findByText("web/src/run-list.tsx"))).toBe(true);
+  expect(content?.contains(await screen.findByText("src/main/kotlin/waitlist/VacancyAlerts.kt"))).toBe(true);
 });
 
 it("organizes review facts and configured tests for quick scanning", async () => {
   render(<Dashboard />);
-  fireEvent.click(await screen.findByRole("button", { name: "feat/run-history" }));
+  fireEvent.click(await screen.findByRole("button", { name: "feat/vacancy-alerts" }));
   expect(await screen.findByText("Base branch")).toBeDefined();
-  expect(screen.getByText("8 files")).toBeDefined();
+  expect(screen.getByText("5 files")).toBeDefined();
+  // A worktree with no run yet lists the configured tests.
+  fireEvent.click(screen.getByRole("button", { name: "docs/local-setup" }));
   fireEvent.click(await screen.findByRole("button", { name: /View tests/ }));
   expect(await screen.findByRole("columnheader", { name: "Command" })).toBeDefined();
 });
@@ -165,20 +167,20 @@ it("opens a filtered review and goes from the report to an inline diff", async (
   render(<Dashboard />);
   const queue = within(await screen.findByRole("region", { name: "Worktree list" }));
   fireEvent.click(queue.getByRole("button", { name: "Filter worktrees" }));
-  fireEvent.change(queue.getByRole("searchbox"), { target: { value: "history" } });
-  expect(queue.queryByText("fix/cache")).toBeNull();
-  fireEvent.click(queue.getByText("feat/run-history"));
-  expect(await screen.findByRole("heading", { name: "Keep the selected run after refresh" })).toBeDefined();
+  fireEvent.change(queue.getByRole("searchbox"), { target: { value: "vacancy" } });
+  expect(queue.queryByText("fix/duplicate-signup")).toBeNull();
+  fireEvent.click(queue.getByText("feat/vacancy-alerts"));
+  expect(await screen.findByRole("heading", { name: "Notify waiting families when a seat opens" })).toBeDefined();
   expect(screen.getByRole("list", { name: "Commit history" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "View changes" }));
-  expect(await screen.findByText("web/src/run-list.tsx")).toBeDefined();
+  expect(await screen.findByText("src/main/kotlin/waitlist/VacancyAlerts.kt")).toBeDefined();
   expect(
-    screen
-      .getByText((_, node) => node?.tagName === "CODE" && node.textContent?.trim() === "const run = selected ?? runs[0]")
-      .closest("ins"),
+    screen.getByText((_, node) => node?.tagName === "CODE" && node.textContent?.trim() === "val key = key(daycareId)").closest("ins"),
   ).not.toBeNull();
   expect(
-    screen.getByText((_, node) => node?.tagName === "CODE" && node.textContent?.trim() === "const run = runs[0]").closest("del"),
+    screen
+      .getByText((_, node) => node?.tagName === "CODE" && node.textContent?.trim() === 'val key = "availability:v2:$daycareId"')
+      .closest("del"),
   ).not.toBeNull();
 });
 
@@ -186,14 +188,14 @@ it("keeps open pull requests and unfinished work in Unmerged", async () => {
   render(<Dashboard />);
   const inbox = within(await screen.findByRole("region", { name: "Worktree list" }));
   fireEvent.click(inbox.getByRole("button", { name: "Unmerged" }));
-  for (const branch of ["feat/run-history", "fix/cache", "feat/setup", "docs/usage", "fix/retry"]) {
+  for (const branch of ["feat/vacancy-alerts", "fix/duplicate-signup", "feat/waitlist-search", "docs/local-setup", "fix/cache-expiry"]) {
     expect(inbox.getByText(branch)).toBeDefined();
   }
   expect(inbox.getByRole("button", { name: /Open PR/ })).toBeDefined();
-  expect(inbox.queryByText("feat/logs")).toBeNull();
+  expect(inbox.queryByText("feat/signup-api")).toBeNull();
   fireEvent.click(inbox.getByRole("button", { name: "All" }));
   expect(await inbox.findByRole("button", { name: /Merged/ })).toBeDefined();
-  expect(inbox.getByText("feat/logs")).toBeDefined();
+  expect(inbox.getByText("feat/signup-api")).toBeDefined();
 });
 
 it("opens the first review beside the queue with Redpact tabs and adjacent actions", async () => {
@@ -213,10 +215,11 @@ it("opens the chosen file first and keeps the chat draft across review tabs", as
   render(<Dashboard />);
   fireEvent.click(await screen.findByRole("button", { name: "Agent" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Why?" } });
-  fireEvent.click(screen.getByRole("button", { name: /selection.test.ts/ }));
+  fireEvent.click(screen.getByRole("button", { name: /VacancyAlertsTest.kt/ }));
   expect(
-    (await screen.findByText("web/src/selection.test.ts")).compareDocumentPosition(screen.getByText("web/src/run-list.tsx")) &
-      Node.DOCUMENT_POSITION_FOLLOWING,
+    (await screen.findByText("src/test/kotlin/waitlist/VacancyAlertsTest.kt")).compareDocumentPosition(
+      screen.getByText("src/main/kotlin/waitlist/VacancyAlerts.kt"),
+    ) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
   expect(screen.getByDisplayValue("Why?")).toBeDefined();
 });
@@ -235,17 +238,17 @@ it("filters changed files and opens the selected diff after clearing the filter"
   render(<Dashboard />);
   fireEvent.mouseDown(await screen.findByRole("tab", { name: "Diff" }));
   const filter = await screen.findByRole("searchbox", { name: "Filter files" });
-  expect(screen.getAllByText("+146")).toHaveLength(1);
-  expect(screen.getByRole("tabpanel").textContent).toContain("+146−32");
-  fireEvent.change(filter, { target: { value: "selection.test" } });
-  expect(screen.queryByText("web/src/run-list.tsx")).toBeNull();
-  expect(screen.getByRole("button", { name: "Show web/src/selection.test.ts" })).toBeDefined();
+  expect(screen.getAllByText("+63")).toHaveLength(1);
+  expect(screen.getByRole("tabpanel").textContent).toContain("+63−1");
+  fireEvent.change(filter, { target: { value: "AlertsTest" } });
+  expect(screen.queryByText("src/main/kotlin/waitlist/VacancyAlerts.kt")).toBeNull();
+  expect(screen.getByRole("button", { name: "Show src/test/kotlin/waitlist/VacancyAlertsTest.kt" })).toBeDefined();
   fireEvent.change(filter, { target: { value: "" } });
-  expect(screen.getByRole("button", { name: "Show web/src/run-list.tsx" })).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "Show web/src/history.ts" }));
-  expect(screen.getByRole("button", { name: "web/src/history.ts" }).getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByRole("button", { name: "Show src/main/kotlin/waitlist/VacancyAlerts.kt" })).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Show src/main/kotlin/waitlist/Waitlist.kt" }));
+  expect(screen.getByRole("button", { name: "src/main/kotlin/waitlist/Waitlist.kt" }).getAttribute("aria-expanded")).toBe("true");
   fireEvent.click(screen.getByRole("button", { name: /Commits/ }));
-  expect(await screen.findByText("Group recent runs by branch")).toBeDefined();
+  expect(await screen.findByText("Add Waitlist.position")).toBeDefined();
 });
 
 it("shows the complete project sidebar as a standalone story", async () => {
@@ -253,8 +256,8 @@ it("shows the complete project sidebar as a standalone story", async () => {
   const { QueueByStatus } = composeStories(sidebar);
   render(<QueueByStatus />);
   expect(screen.getByRole("button", { name: /Switch project/ })).toBeDefined();
-  fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
-  expect(screen.getByRole("button", { name: "fix/cache" }).getAttribute("aria-current")).toBe("true");
+  fireEvent.click(screen.getByRole("button", { name: "fix/duplicate-signup" }));
+  expect(screen.getByRole("button", { name: "fix/duplicate-signup" }).getAttribute("aria-current")).toBe("true");
   expect(screen.queryByRole("tablist")).toBeNull();
 });
 
@@ -263,11 +266,11 @@ it("keeps report evidence, file navigation and test actions in their respective 
   expect(await screen.findByRole("region", { name: "Work report" })).toBeDefined();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Diff" }));
   expect(await screen.findByRole("navigation", { name: "Changed files" })).toBeDefined();
-  expect(screen.queryByText(/of 8 reviewed/)).toBeNull();
+  expect(screen.queryByText(/of 5 reviewed/)).toBeNull();
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Tests" }));
   expect(screen.getByRole("button", { name: "Run history" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Run all tests" }));
-  expect(await screen.findByText("Passed")).toBeDefined();
+  expect((await screen.findAllByText("Passed")).length).toBeGreaterThan(0);
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   expect(screen.getByRole("heading", { name: "New chat" })).toBeDefined();
   expect(screen.queryByText("Summarize changes")).toBeNull();
@@ -278,8 +281,8 @@ it("keeps report evidence, file navigation and test actions in their respective 
 
 it("shows the project and opens repository pages without a shortcut", async () => {
   render(<Dashboard />);
-  await screen.findByRole("button", { name: "fix/cache" });
-  expect(screen.getByRole("button", { name: /Switch project/ }).textContent).toContain("Redpact");
+  await screen.findByRole("button", { name: "fix/duplicate-signup" });
+  expect(screen.getByRole("button", { name: /Switch project/ }).textContent).toContain("Daycare waitlist");
   fireEvent.click(screen.getByRole("button", { name: "Git Graph" }));
   expect(await screen.findByRole("list", { name: "Git graph" })).toBeDefined();
   fireEvent.click(screen.getByRole("button", { name: "Infrastructure" }));
@@ -324,7 +327,7 @@ it("distinguishes equal branch names across repositories in visible text", async
     />,
   );
   for (const repo of ["server", "client"]) {
-    expect(screen.getByRole("button", { name: repo + " / feat/run-history" }).textContent).toContain(repo);
+    expect(screen.getByRole("button", { name: repo + " / feat/vacancy-alerts" }).textContent).toContain(repo);
   }
 });
 it("does not silently switch to the first worktree when a run link is missing", async () => {
@@ -340,7 +343,7 @@ it("does not silently switch to the first worktree when a run link is missing", 
 
 it("shows a single verdict and keeps the primary report actions together", async () => {
   render(<Dashboard />);
-  await screen.findByText(/Work report · v3/);
+  await screen.findByText(/Work report · v2/);
   expect(screen.getAllByText("Ready")).toHaveLength(1);
   expect(screen.queryByRole("button", { name: "Request changes" })).toBeNull();
   expect(screen.queryByRole("button", { name: "Ask about this report" })).toBeNull();
@@ -352,7 +355,7 @@ it("does not show a zero file count or a dead filter before connecting a project
   await screen.findByText("No projects yet");
   expect(screen.queryByRole("button", { name: "Filter worktrees" })).toBeNull();
   unmount();
-  render(<Dashboard initialCheckout="cache" />);
+  render(<Dashboard initialCheckout="docs" />);
   await screen.findByText("No report yet");
   expect(screen.queryByText("0 files")).toBeNull();
 });
@@ -394,12 +397,12 @@ it("tracks unmerged work by default and switches the detail with the list", asyn
   const list = within(await screen.findByRole("region", { name: "Worktree list" }));
   expect(list.getByRole("button", { name: "Unmerged", pressed: true })).toBeDefined();
   expect(read).toHaveBeenCalledWith("projects/0/inbox?scope=unmerged", expect.anything());
-  expect(list.queryByText("feat/logs")).toBeNull();
+  expect(list.queryByText("feat/signup-api")).toBeNull();
   fireEvent.click(list.getByRole("button", { name: "All" }));
-  fireEvent.click(await list.findByText("feat/logs"));
-  expect(list.getByRole("button", { name: "feat/logs", current: true })).toBeDefined();
+  fireEvent.click(await list.findByText("feat/signup-api"));
+  expect(list.getByRole("button", { name: "feat/signup-api", current: true })).toBeDefined();
   fireEvent.click(list.getByRole("button", { name: "Unmerged" }));
-  expect(list.getByRole("button", { name: "feat/run-history", current: true })).toBeDefined();
+  expect(list.getByRole("button", { name: "feat/vacancy-alerts", current: true })).toBeDefined();
 });
 
 it("keeps All available when a project has only merged work", async () => {
@@ -407,14 +410,16 @@ it("keeps All available when a project has only merged work", async () => {
   render(
     <Dashboard
       read={async (path, signal) =>
-        path.includes("/inbox") ? { rows: rows.filter((row) => row.branch === "feat/logs") } : stories.Overview.args!.read!(path, signal)
+        path.includes("/inbox")
+          ? { rows: rows.filter((row) => row.branch === "feat/signup-api") }
+          : stories.Overview.args!.read!(path, signal)
       }
     />,
   );
   expect(await screen.findByText("No unmerged worktrees")).toBeDefined();
   expect(screen.queryByRole("button", { name: "Merge" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "All" }));
-  expect(await screen.findByRole("button", { name: "feat/logs", current: true })).toBeDefined();
+  expect(await screen.findByRole("button", { name: "feat/signup-api", current: true })).toBeDefined();
 });
 
 it("refreshes the sidebar on Git events and releases the stream on unmount", async () => {
@@ -452,23 +457,23 @@ it("opens a merged worktree from a report link even when it is not first", async
         read={async (path, signal) => {
           if (path === "reports/archive") {
             return {
-              ...((await stories.Overview.args!.read!("reports/history", signal)) as object),
-              checkoutId: "logs",
+              ...((await stories.Overview.args!.read!("reports/vacancy", signal)) as object),
+              checkoutId: "signup-api",
               id: "archive",
               state: "merged",
             };
           }
-          if (path === "checkouts/logs") {
-            return { projectId: "0", id: "logs", report: { id: "archive" } };
+          if (path === "checkouts/signup-api") {
+            return { projectId: "0", id: "signup-api", report: { id: "archive" } };
           }
           if (path === "projects/0/inbox") {
-            return { rows: rows.map((t) => (t.checkoutId === "logs" ? { ...t, report: { id: "archive" } } : t)) };
+            return { rows: rows.map((t) => (t.checkoutId === "signup-api" ? { ...t, report: { id: "archive" } } : t)) };
           }
           return stories.Overview.args!.read!(path, signal);
         }}
       />,
     );
-    expect(await screen.findByRole("button", { name: "feat/logs", current: true })).toBeDefined();
+    expect(await screen.findByRole("button", { name: "feat/signup-api", current: true })).toBeDefined();
     expect(screen.getByRole("button", { name: "All", pressed: true })).toBeDefined();
     expect(screen.getByRole("tab", { name: "Overview", selected: true })).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: "Unmerged" }));
@@ -499,11 +504,11 @@ it("groups the overview title and branch metadata and keeps merge guidance out o
     <Dashboard
       read={async (path, signal) => {
         const data = await stories.Overview.args!.read!(path, signal);
-        if (path === "reports/history") {
+        if (path === "reports/vacancy") {
           const report = data as { facts: object };
           return {
             ...report,
-            summary: { format: "text", text: "# feat/run-history" },
+            summary: { format: "text", text: "# feat/vacancy-alerts" },
             facts: { ...report.facts, verdict: { state: "stale" } },
           };
         }
@@ -512,7 +517,7 @@ it("groups the overview title and branch metadata and keeps merge guidance out o
     />,
   );
   const overview = within(await screen.findByRole("region", { name: "Work report" }));
-  await overview.findByText(/Work report · v3/);
+  await overview.findByText(/Work report · v2/);
   expect(overview.getByRole("heading", { level: 1 }).textContent).not.toContain("#");
   expect(overview.getByRole("heading", { name: "Status" })).toBeDefined();
   expect(overview.getByLabelText("Branch comparison").textContent).toContain("main");
@@ -542,7 +547,7 @@ it("keeps partial worktree warnings out of both the overview and graph", async (
       }}
     />,
   );
-  await screen.findByText(/Work report · v3/);
+  await screen.findByText(/Work report · v2/);
   expect(screen.queryByText(/Some worktrees/)).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Git Graph" }));
   await screen.findByRole("list", { name: "Git graph" });
@@ -551,10 +556,10 @@ it("keeps partial worktree warnings out of both the overview and graph", async (
 
 it("does not send a change request against the latest version while an earlier version is selected", async () => {
   render(<Dashboard />);
-  await screen.findByText(/Work report · v3/);
+  await screen.findByText(/Work report · v2/);
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   const trigger = screen.getByRole("button", { name: "Report version" });
   fireEvent.keyDown(trigger, { key: "Enter" });
-  fireEvent.click(await screen.findByRole("menuitemradio", { name: /v2/ }));
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: /v1/ }));
   expect(screen.getByRole("textbox", { name: "Message" }).hasAttribute("disabled")).toBe(true);
 });

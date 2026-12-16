@@ -1,86 +1,174 @@
+import type { Test } from "@/api/generated/evidence";
 import { diagramUrl } from "./catalog/diagram-example";
 import { graph as exampleGraph, read as readCommit } from "./catalog/git-data";
-import { rows, paths } from "./review-examples";
+import { rows, signupChanges, total, vacancyChanges } from "./review-examples";
 import type { Workspace } from "./navigation";
 import type { Read, Write } from "./resource";
 
 // Sample data for Storybook and the hosted demo on redpact.dev, which has no
-// runtime behind it.
-const projects: Workspace[] = ["Redpact", "Web console"].map((name, index) => ({
-  id: String(index),
-  name,
-  repos: [{ id: String(index), known: true, name }],
-}));
+// runtime behind it. It follows one Kotlin backend, a daycare waitlist, so
+// every screen tells the same story.
+const projects: Workspace[] = [
+  { id: "0", name: "Daycare waitlist", repos: [{ id: "0", known: true, name: "waitlist-api" }] },
+  { id: "1", name: "Parent app", repos: [{ id: "1", known: true, name: "parent-app" }] },
+];
 const graph = { ...exampleGraph, repoId: "0" };
+const commit = (sha: string) => graph.commits.find((c) => c.sha === sha)!;
+
+const gradle = (name: string, task: string, durationMs: number): Test => ({
+  name,
+  command: "./gradlew " + task + " --console=plain",
+  mode: "in-process",
+  status: "finished",
+  result: "passed",
+  state: "healthy",
+  exitCode: 0,
+  durationMs,
+});
+const passing = [
+  gradle("unit", "test", 9840),
+  gradle("mysql", "mysqlSmoke", 21300),
+  gradle("redis", "redisSmoke", 6120),
+  gradle("kafka", "kafkaTest", 34800),
+];
+const mysqlFailure: Test = {
+  ...passing[1],
+  result: "failed",
+  state: "new_failure",
+  exitCode: 1,
+  base: { result: "passed", exitCode: 0 },
+  caseCounts: { passed: 5, failed: 1, skipped: 0 },
+  cases: [
+    {
+      suite: "WaitlistMigrationTest",
+      name: "keeps the earliest signup when a client retries",
+      status: "failed",
+      message: "expected: <1> but was: <0>",
+    },
+  ],
+};
+const run = (id: string, checkoutId: string, tests: Test[], verdict: object) => ({
+  id,
+  checkoutId,
+  status: "finished",
+  scope: "full",
+  result: tests.some((t) => t.result === "failed") ? "failed" : "passed",
+  startedAt: "2026-12-15T10:44:00Z",
+  finishedAt: "2026-12-15T10:46:00Z",
+  verdict,
+  tests,
+});
+const logs: Record<string, string> = {
+  mysql: [
+    "> Task :mysqlSmoke",
+    "",
+    "WaitlistMigrationTest > keeps the earliest signup when a client retries() FAILED",
+    "    org.opentest4j.AssertionFailedError: expected: <1> but was: <0>",
+    "        at WaitlistMigrationTest.kt:41",
+    "",
+    "6 tests completed, 1 failed",
+    "",
+    "> Task :mysqlSmoke FAILED",
+    "BUILD FAILED in 21s",
+  ].join("\n"),
+};
+
+const vacancySummary = [
+  "Notify waiting families when a seat opens",
+  "",
+  "Opening seats at a daycare now sends a vacancy notice to each family at the front of its waitlist, in the order they joined. The cached seat count is dropped at the same time, so the next read shows the new numbers.",
+  "",
+  "Waitlist.position gives a family its place in line for the status page.",
+].join("\n");
+const signupSummary = [
+  "Ignore retried signups on insert",
+  "",
+  "The legacy client retries a signup when the response is slow, which used to add the family twice. The insert now ignores a second row for the same daycare and family.",
+  "",
+  "A migration clears the placeholder rows the old client left behind.",
+].join("\n");
+const report = (id: string, version: number, branch: string, shas: string[], files: object, verdict: object, text: string) => ({
+  id,
+  checkoutId: id,
+  state: "review",
+  version,
+  versions: Array.from({ length: version }, (_, i) => ({ version: i + 1, submittedAt: "2026-12-" + (14 + i) })),
+  facts: { base: "main", branch, commits: shas.map(commit), files, verdict, runId: "run-" + id },
+  summary: { format: "text", text },
+});
+
 const data: Record<string, unknown> = {
   projects,
-  "reports/history": {
-    id: "history",
-    checkoutId: "history",
-    state: "review",
-    version: 3,
-    versions: [
-      { version: 2, submittedAt: "2026-12-09", summary: "Remember the selected run when switching branches." },
-      { version: 3, submittedAt: "2026-12-10" },
-    ],
-    facts: {
-      base: "main",
-      commits: [graph.commits[0], graph.commits[2]],
-      files: { changed: 8, insertions: 146, deletions: 32 },
-      verdict: rows[0].verdict,
+  "reports/vacancy": report(
+    "vacancy",
+    2,
+    "feat/vacancy-alerts",
+    ["4f9c2e1", "b7d03a8"],
+    total(vacancyChanges),
+    rows[0].verdict!,
+    vacancySummary,
+  ),
+  "reports/signup": report("signup", 1, "fix/duplicate-signup", ["c81e5d2"], total(signupChanges), rows[1].verdict!, signupSummary),
+  "checkouts/vacancy/changes": { total: total(vacancyChanges), files: vacancyChanges },
+  "checkouts/signup/changes": { total: total(signupChanges), files: signupChanges },
+  "runs/run-vacancy": run("run-vacancy", "vacancy", passing, rows[0].verdict!),
+  "runs/run-signup": run("run-signup", "signup", [passing[0], mysqlFailure, ...passing.slice(2)], rows[1].verdict!),
+  // What "Run all tests" starts: the same tests, passing again.
+  "runs/demo": run("demo", "vacancy", passing, rows[0].verdict!),
+  "agents/demo/output": [
+    {
+      kind: "text",
+      text: "Each opened seat sends one notice, in join order. The cached seat count is cleared right after, so the status page reads fresh numbers.",
     },
-    summary: {
-      format: "text",
-      text: "Keep the selected run after refresh\n\nThe run list now remembers the selected test run when you refresh the page. Switching branches shows the latest run for that worktree.\n\nIf a saved run is no longer available, the list opens the most recent run instead.",
-    },
-  },
-  "checkouts/history/changes": {
-    total: { changed: 8, insertions: 146, deletions: 32 },
-    files: Array.from({ length: 8 }, (_, i) => ({
-      path: paths[i],
-      status: "modified",
-      old: i === 0 ? ["function selectRun(runs, selected) {", "const run = runs[0]", "return run", "}"] : ["selectRun(runs)"],
-      new:
-        i === 0
-          ? ["function selectRun(runs, selected) {", "const run = selected ?? runs[0]", "return run", "}"]
-          : ["selectRun(runs, saved)"],
-    })),
-  },
-  "agents/demo/output": [{ kind: "text", text: "The selected run is now saved per worktree. Refreshing the page restores it." }],
-  "runs/demo": {
-    status: "finished",
-    verdict: rows[0].verdict,
-    tests: [{ name: "Unit tests", status: "finished", result: "passed", command: "go test ./..." }],
-  },
-  "checkouts/history": { id: "history", projectId: "0", repoId: "0", report: rows[0].report, verdict: rows[0].verdict },
+  ],
   "projects/0/stack": {
     projectId: "0",
     services: [
-      { name: "api", kind: "app", state: "ready", uses: ["postgres"], instances: [{ state: "running" }], variants: [] },
-      { name: "postgres", kind: "container", state: "ready", uses: [], instances: [{ state: "running" }], variants: [] },
+      {
+        name: "waitlist-api",
+        kind: "app",
+        state: "ready",
+        uses: ["mysql", "redis", "kafka"],
+        instances: [{ state: "running" }],
+        variants: [],
+      },
+      { name: "mysql", kind: "container", state: "ready", uses: [], instances: [{ state: "running" }], variants: [] },
+      { name: "redis", kind: "container", state: "ready", uses: [], instances: [{ state: "running" }], variants: [] },
+      { name: "kafka", kind: "container", state: "ready", uses: [], instances: [{ state: "running" }], variants: [] },
     ],
   },
   "projects/0/inbox": { rows },
   "projects/1/inbox": { rows: [] },
   "repos/0/graph": graph,
-  "repos/1/graph": { ...graph, commits: [], branches: [] },
-  "repos/0/localValues": { names: ["DATABASE_URL", "PORT"] },
-  "repos/0/tests": {
-    tests: [
-      { name: "Unit tests", command: "go test ./..." },
-      { name: "Web", command: "npm run check" },
-      { name: "Go vet", command: "go vet ./..." },
-      { name: "Lint", command: "golangci-lint run" },
-    ],
-  },
+  "repos/1/graph": { ...graph, repo: "parent-app", commits: [], branches: [] },
+  "repos/0/localValues": { names: ["LLM_API_KEY"] },
+  "repos/0/tests": { tests: passing.map(({ name, command }) => ({ name, command })) },
   "repos/1/tests": { tests: [] },
 };
+for (const row of rows) {
+  const ran = data["runs/run-" + row.checkoutId] !== undefined;
+  data["checkouts/" + row.checkoutId] = {
+    id: row.checkoutId,
+    projectId: "0",
+    repoId: "0",
+    repo: row.repo,
+    branch: row.branch,
+    report: row.report,
+    verdict: row.verdict,
+    lastRunId: ran ? "run-" + row.checkoutId : null,
+    lastFullRunId: ran ? "run-" + row.checkoutId : null,
+  };
+}
+
 export const sampleRead: Read = async (path, signal) => {
   if (path.endsWith("/diagram")) {
     return { url: diagramUrl };
   }
   if (path.includes("/commits/")) {
     return readCommit(path, signal);
+  }
+  if (path.includes("/logs/")) {
+    return logs[decodeURIComponent(path.split("/logs/")[1])] ?? "BUILD SUCCESSFUL";
   }
   path = path.replace(/\?scope=unmerged$/, "");
   return path.startsWith("agents/") ? data["agents/demo/output"] : (data[path] ?? []);
@@ -94,7 +182,7 @@ export const sampleWrite: Write = async (path) => {
     return {
       ok: true,
       state: "passed",
-      tests: [{ name: "unit", result: "passed", command: "go test ./...", exitCode: 0, logTail: "" }],
+      tests: [{ name: "unit", result: "passed", command: "./gradlew test --console=plain", exitCode: 0, logTail: "" }],
     };
   }
   if (path.endsWith(":applySettings")) {
@@ -104,7 +192,7 @@ export const sampleWrite: Write = async (path) => {
     return { state: "merged" };
   }
   if (path === "checkouts") {
-    return { id: "history", projectId: "0", repoId: "0" };
+    return { id: "vacancy", projectId: "0", repoId: "0" };
   }
   return { id: "demo" };
 };
