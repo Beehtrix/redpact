@@ -59,6 +59,7 @@ type server struct {
 	explorer   *fakeExplorer
 	services   *fakeSessionServices
 	worktrees  *fakeWorktrees
+	baseApps   *fakeBaseApps
 }
 
 // fakeSettings reads the server's machine settings.
@@ -68,7 +69,7 @@ func (f fakeSettings) Local() (config.Local, error) { return f.s.machine, f.s.ma
 
 func newServer(t *testing.T, web fstest.MapFS) *server {
 	t.Helper()
-	s := &server{runs: &fakeRuns{}, reports: &fakeReports{}, diagrams: &fakeDiagrams{}, deliveries: &fakeDeliveries{}, questions: &fakeQuestions{}, skills: &fakeSkills{}, setup: &fakeSetup{}, environ: &fakeEnvironment{}, secrets: &memSecrets{values: map[string]string{}}, adder: &fakeAdder{}, updates: &fakeUpdates{}, releaser: &fakeReleaser{}, lists: &fakeLists{}, vault: &fakeVault{values: map[string]string{}}, explorer: &fakeExplorer{}, services: &fakeSessionServices{}, worktrees: &fakeWorktrees{}, bus: checkout.NewBus(100), done: make(chan struct{}), now: time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)}
+	s := &server{runs: &fakeRuns{}, reports: &fakeReports{}, diagrams: &fakeDiagrams{}, deliveries: &fakeDeliveries{}, questions: &fakeQuestions{}, skills: &fakeSkills{}, setup: &fakeSetup{}, environ: &fakeEnvironment{}, secrets: &memSecrets{values: map[string]string{}}, adder: &fakeAdder{}, updates: &fakeUpdates{}, releaser: &fakeReleaser{}, lists: &fakeLists{}, vault: &fakeVault{values: map[string]string{}}, explorer: &fakeExplorer{}, services: &fakeSessionServices{}, worktrees: &fakeWorktrees{}, baseApps: &fakeBaseApps{}, bus: checkout.NewBus(100), done: make(chan struct{}), now: time.Date(2026, 12, 3, 0, 0, 0, 0, time.UTC)}
 	s.signIns = &agent.SignInService{Secrets: s.secrets}
 	cfg := Config{
 		Version: "1.2.3",
@@ -110,6 +111,7 @@ func newServer(t *testing.T, web fstest.MapFS) *server {
 		Explorer:    s.explorer,
 		Services:    s.services,
 		Worktrees:   s.worktrees,
+		BaseApps:    s.baseApps,
 	}
 	s.Server = httptest.NewUnstartedServer(nil)
 	s.Config.Handler = New(cfg, func() int {

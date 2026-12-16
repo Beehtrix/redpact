@@ -24,6 +24,10 @@ const (
 	// LabelSpec is a hash of what a session container was made with; one
 	// that differs is made anew.
 	LabelSpec = "redpact.spec"
+	// LabelBaseApp marks what a repository's base branch app runs with,
+	// by the repository's ID, and LabelCommit the commit it runs.
+	LabelBaseApp = "redpact.baseapp"
+	LabelCommit  = "redpact.commit"
 )
 
 // Kinds, the values of LabelKind.
@@ -33,6 +37,7 @@ const (
 	KindCache           = "cache"
 	KindSnapshotBuilder = "snapshot-builder"
 	KindNetwork         = "network"
+	KindBaseApp         = "base-app"
 )
 
 // Network is the network every container of a data folder joins; home is
@@ -49,6 +54,15 @@ func WorkspaceVolume(home, checkout string) string {
 // shares the workspace volume's.
 func WorkspaceContainer(home, checkout string) string {
 	return "redpact-" + home + "-" + checkout + "-ws"
+}
+
+// BaseAppContainer runs a repository's app at one commit of its base
+// branch; repo is the repository's ID.
+func BaseAppContainer(home, repo, commit string) string {
+	if len(commit) > 12 {
+		commit = commit[:12]
+	}
+	return "redpact-" + home + "-" + repo + "-base-" + commit
 }
 
 // CacheVolume holds one dependency cache path that a repository's

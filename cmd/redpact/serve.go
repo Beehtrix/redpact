@@ -239,6 +239,14 @@ func buildRuntime(ctx context.Context, s api.Started, p runtimeConfig, starter *
 	}
 	updateTicker := time.NewTicker(setup.UpdateCheckEvery)
 	go updates.Run(runCtx, updateTicker.C, stderr)
+	// Base branch apps a person asked for come back with the runtime and
+	// follow their base branch.
+	apps := baseApps(home, starter, bus, stderr)
+	followBaseTicker := time.NewTicker(runner.BaseAppFollowEvery)
+	go func() {
+		apps.Resume(runCtx)
+		apps.FollowLoop(runCtx, followBaseTicker.C)
+	}()
 
 	return api.Built{
 		Config: api.Config{
@@ -263,6 +271,7 @@ func buildRuntime(ctx context.Context, s api.Started, p runtimeConfig, starter *
 			Environ:      os.Environ(),
 			Updates:      updates,
 			Releaser:     cleanup,
+			BaseApps:     apps,
 			Web:          web.FS(),
 			Docker:       findDocker,
 			Reveal:       proc.Reveal,
@@ -280,6 +289,7 @@ func buildRuntime(ctx context.Context, s api.Started, p runtimeConfig, starter *
 			sweepTicker.Stop()
 			followTicker.Stop()
 			updateTicker.Stop()
+			followBaseTicker.Stop()
 		},
 	}, nil
 }

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Services } from "./infra";
+import { BaseAppRows, Services } from "./infra";
 const meta = {
   title: "Redpact/Infrastructure/Services",
   component: Services,
@@ -24,5 +24,25 @@ export const DockerUnavailable: Story = {
   render: function Retry(args) {
     const [offline, setOffline] = useState(true);
     return <Services {...args} offline={offline} onRetry={() => setOffline(false)} />;
+  },
+};
+export const WithBaseApp: Story = {
+  args: {
+    renderDetails: (service) =>
+      service.name === "api" ? (
+        <BaseAppRows
+          app={{
+            repoId: "r1",
+            repo: "/src/redpact",
+            state: "running",
+            branch: "main",
+            commit: "4f1c2d9a8b",
+            url: "http://127.0.0.1:50001",
+            update: { commit: "9a8b7c6d5e", state: "starting" },
+          }}
+          onStart={() => {}}
+          onStop={() => {}}
+        />
+      ) : null,
   },
 };

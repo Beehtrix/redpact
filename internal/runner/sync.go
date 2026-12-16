@@ -76,3 +76,12 @@ func planFor(ctx context.Context, git WorkspaceGit, root, synced, now string, in
 	}
 	return evidence.SyncAll(files, include)
 }
+
+// CopyInto copies the worktree at root into the workspace of the container
+// id, as a run's sync does.
+func CopyInto(git WorkspaceGit, volume func(id string) WorkspaceVolume) func(ctx context.Context, id, root string, include []string) error {
+	return func(ctx context.Context, id, root string, include []string) error {
+		_, err := Sync(ctx, git, volume(id), root, evidence.CheckoutID(root), include)
+		return err
+	}
+}

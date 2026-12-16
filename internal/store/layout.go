@@ -15,6 +15,9 @@ func (s Store) Uses() Uses { return Uses{Dir: filepath.Join(s.Dir, "state", "wor
 // cache: they can be made again.
 func (s Store) BaseDir() string { return filepath.Join(s.Dir, "state", "base") }
 
+// BaseApps keeps which repositories want their base branch app running.
+func (s Store) BaseApps() BaseApps { return BaseApps{Dir: filepath.Join(s.Dir, "state", "base-apps")} }
+
 // SnapshotDir holds the dependency snapshots containers start from.
 func (s Store) SnapshotDir() string { return filepath.Join(s.Dir, "state", "snapshots") }
 

@@ -103,7 +103,8 @@ func TestStackListsServicesAndInstances(t *testing.T) {
 		t.Fatalf("Stack = %+v", got)
 	}
 	api, llm, pgSvc := got.Services[0], got.Services[1], got.Services[2]
-	if api.Kind != "app" || api.Repo != "api" || api.Source != "base" || !slices.Equal(api.Uses, []string{"pg", "llm=mock"}) {
+	// The web reaches an app's base branch app through its repository.
+	if api.Kind != "app" || api.Repo != "api" || api.RepoID != "r1" || api.Source != "base" || !slices.Equal(api.Uses, []string{"pg", "llm=mock"}) {
 		t.Fatalf("api = %+v", api)
 	}
 	if llm.Kind != "external" || !slices.Equal(llm.Variants, []string{"mock", "real"}) {

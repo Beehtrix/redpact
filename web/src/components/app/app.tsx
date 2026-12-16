@@ -154,7 +154,7 @@ export function App({ read = readApi, write = writeApi, initialCheckout = "" }: 
       return <Spinner />;
     }
     if (page === "Infrastructure") {
-      return <Infrastructure project={project} read={read} revision={revision} />;
+      return <Infrastructure project={project} read={read} write={write} revision={revision} />;
     }
     if (page !== "Git Graph") {
       return scope === "Unmerged" ? (

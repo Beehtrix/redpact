@@ -2,6 +2,7 @@ package api
 
 import (
 	"github.com/wo658/redpact/internal/agent"
+	"github.com/wo658/redpact/internal/checkout"
 	"github.com/wo658/redpact/internal/diagram"
 	"github.com/wo658/redpact/internal/evidence"
 	"github.com/wo658/redpact/internal/setup"
@@ -21,6 +22,15 @@ type Problem struct {
 // ErrorBody is the body of every refused request.
 type ErrorBody struct {
 	Error Problem `json:"error"`
+}
+
+// BaseAppOutput is the answer to reading, starting or stopping a
+// repository's base branch app. The runtime sends it and `redpact app`
+// prints it as it is.
+type BaseAppOutput struct {
+	OK    bool              `json:"ok"`
+	App   *checkout.BaseApp `json:"app,omitempty"`
+	Error *Problem          `json:"error,omitempty"`
 }
 
 // Health answers GET /api/v1/runtime.

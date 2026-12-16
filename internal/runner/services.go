@@ -139,6 +139,8 @@ type ServiceRequest struct {
 	// Run is the run's ID, put on what lives for the run.
 	Run  string
 	Keep bool
+	// Labels are put on every container started.
+	Labels map[string]string
 }
 
 // Started is what a test gets from its running services.
@@ -236,6 +238,44 @@ func (s *Services) Start(ctx context.Context, req ServiceRequest) (Started, func
 	return res, stopAll, nil
 }
 
+// AppDeps is what a repository's app entry in its project asks for.
+type AppDeps struct {
+	Project string
+	// Uses are the services the app needs, as a test names them.
+	Uses []string
+	// Env is the entry's own env, set on top of the app's.
+	Env map[string]string
+}
+
+// AppDeps returns the app entry of the repository the worktree at root
+// belongs to. A repository in no project, or with no app entry, needs
+// nothing.
+func (s *Services) AppDeps(ctx context.Context, root string) (AppDeps, error) {
+	list, self, err := s.project(ctx, root)
+	if errors.Is(err, errNoProject) {
+		return AppDeps{}, nil
+	}
+	if err != nil {
+		return AppDeps{}, err
+	}
+	out := AppDeps{Project: list.Name}
+	for _, name := range slices.Sorted(maps.Keys(list.Services)) {
+		svc := list.Services[name]
+		if svc.Kind != config.ServiceKindApp || svc.Repo != self {
+			continue
+		}
+		for _, u := range svc.Uses {
+			out.Uses = append(out.Uses, u.String())
+		}
+		out.Env = svc.Env
+		break
+	}
+	return out, nil
+}
+
+// errNoProject is why a repository no list holds has no services.
+var errNoProject = errors.New("belongs to no project on this machine")
+
 // project finds the list the worktree's repository belongs to, and that
 // repository's name in it.
 func (s *Services) project(ctx context.Context, root string) (config.ServiceList, string, error) {
@@ -264,7 +304,7 @@ func (s *Services) project(ctx context.Context, root string) (config.ServiceList
 		}
 		unreadable = append(unreadable, fmt.Errorf("project %q could not be read: %w; check it again with `redpact project check`", name, err))
 	}
-	msg := fmt.Errorf("%s belongs to no project on this machine", repo)
+	msg := fmt.Errorf("%s %w", repo, errNoProject)
 	return config.ServiceList{}, "", errors.Join(append([]error{msg}, unreadable...)...)
 }
 
@@ -435,6 +475,7 @@ func (s *Services) startContainer(ctx context.Context, list config.ServiceList, 
 		docker.LabelCheckout: evidence.CheckoutID(req.Root),
 	}
 	maps.Copy(spec.Labels, s.Labels)
+	maps.Copy(spec.Labels, req.Labels)
 	spec.Network = req.Network
 	if req.Keep {
 		spec.Labels[docker.LabelKeep] = string(config.KeepSession)

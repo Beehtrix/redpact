@@ -3,6 +3,7 @@ import { PageToolbar } from "./page-toolbar";
 import { useCallback, useState } from "react";
 import type { Checkout } from "@/api/generated/evidence";
 import type { Stack } from "@/api/generated/checkout";
+import type { BaseAppOutput } from "@/api/generated/api";
 import type { Listing } from "@/api/generated/config";
 import type { DiagramView } from "@/api/generated/api";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectTrigger, SelectContent, SelectValue, SelectGroup, SelectItem } from "@/components/ui/select";
 import type { Tree, Workspace } from "./navigation";
 import { useResource, type Read, type Write } from "./resource";
-import { Services, Diagram } from "./catalog/infra";
+import { Services, Diagram, BaseAppRows } from "./catalog/infra";
 import { SetupEditor } from "./setup-editor";
 import { TestCommands } from "./catalog/settings";
 
@@ -82,7 +83,7 @@ export function ConnectRepository({ write, onConnected, embedded = false }: Conn
 }
 
 type ProjectProps = { project?: Workspace; read: Read };
-export function Infrastructure({ project, read, revision = 0 }: ProjectProps & { revision?: number }) {
+export function Infrastructure({ project, read, write, revision = 0 }: ProjectProps & { write?: Write; revision?: number }) {
   const [retry, setRetry] = useState(0);
   const [view, setView] = useState("services");
   const prefix = project ? "projects/" + encodeURIComponent(project.id) : "";
@@ -123,7 +124,14 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
         ) : !stack.data?.services ? (
           <InlineAlert>Couldn’t load services. {refresh}</InlineAlert>
         ) : (
-          <Services services={stack.data.services} />
+          <Services
+            services={stack.data.services}
+            renderDetails={(service) =>
+              write && service.kind === "app" && service.repoId ? (
+                <BaseAppControl repoId={service.repoId} read={read} write={write} revision={revision} />
+              ) : null
+            }
+          />
         )}
       </TabsContent>
       <TabsContent value="diagram" className="min-h-0 overflow-auto">
@@ -136,6 +144,36 @@ export function Infrastructure({ project, read, revision = 0 }: ProjectProps & {
         )}
       </TabsContent>
     </Tabs>
+  );
+}
+
+/** BaseAppControl reads, starts and stops a repository's base branch app. */
+function BaseAppControl({ repoId, read, write, revision }: { repoId: string; read: Read; write: Write; revision: number }) {
+  const [asked, setAsked] = useState(0);
+  const [pending, setPending] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
+  const path = "repos/" + encodeURIComponent(repoId) + "/baseApp";
+  const app = useResource<BaseAppOutput>(read, path, revision + asked);
+  async function ask(verb: "start" | "stop") {
+    setPending(true);
+    setUnreachable(false);
+    try {
+      await write(path + ":" + verb, {});
+    } catch {
+      setUnreachable(true);
+    } finally {
+      setPending(false);
+      setAsked((n) => n + 1);
+    }
+  }
+  return (
+    <BaseAppRows
+      app={app.data?.app}
+      pending={pending}
+      unreachable={unreachable || app.failed}
+      onStart={() => void ask("start")}
+      onStop={() => void ask("stop")}
+    />
   );
 }
 

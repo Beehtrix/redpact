@@ -470,6 +470,13 @@ func TestStartContainerOnANetwork(t *testing.T) {
 			map[string]string{docker.LabelWorktree: "/wt/ca", docker.LabelCheckout: evidence.CheckoutID("/wt/ca"), docker.LabelRun: "r1"},
 			map[string]string{"MYSQL_HOST": "redpact-mysql", "MYSQL_PORT": "3306", "MYSQL_PORT_3306": "3306", "DB_URL": "mysql://redpact-mysql:3306/test"},
 		},
+		{
+			"for a base branch app", ServiceRequest{Root: "/wt/ca", Uses: []string{"mysql"}, Network: "redpact-h",
+				Labels: map[string]string{docker.LabelBaseApp: "r1", docker.LabelCommit: "abc"}}, "redpact-h",
+			map[string]string{docker.LabelWorktree: "/wt/ca", docker.LabelCheckout: evidence.CheckoutID("/wt/ca"),
+				docker.LabelBaseApp: "r1", docker.LabelCommit: "abc"},
+			map[string]string{"MYSQL_HOST": "redpact-mysql", "MYSQL_PORT": "3306", "MYSQL_PORT_3306": "3306", "DB_URL": "mysql://redpact-mysql:3306/test"},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -647,6 +654,30 @@ func TestStartSaysWhetherAContainerIsReused(t *testing.T) {
 			stop()
 			if !strings.HasPrefix(out.String(), tt.want) {
 				t.Fatalf("progress = %q, want it to begin with %q", out.String(), tt.want)
+			}
+		})
+	}
+}
+
+func TestAppDeps(t *testing.T) {
+	tests := []struct {
+		name string
+		root string
+		want AppDeps
+	}{
+		{"an app in a project", "/wt/ca", AppDeps{Project: "community", Uses: []string{"mysql", "llm"}}},
+		{"an app using another app", "/wt/web", AppDeps{Project: "community", Uses: []string{"api"}}},
+		{"a repository in no project", "/wt/other", AppDeps{}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newFixture()
+			got, err := f.svc.AppDeps(context.Background(), tt.root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Project != tt.want.Project || !slices.Equal(got.Uses, tt.want.Uses) || len(got.Env) != 0 {
+				t.Fatalf("AppDeps(%s) = %+v, want %+v", tt.root, got, tt.want)
 			}
 		})
 	}

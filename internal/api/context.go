@@ -6,7 +6,7 @@ import "github.com/wo658/redpact/internal/config"
 // a field or an error code an agent relies on changes, and the entry skill
 // names the contract it was written for: an agent compares the two to tell
 // whether the CLI or the skill is the older one.
-const Contract = 1
+const Contract = 2
 
 // ContextOutput is what `redpact context` prints: the facts an agent needs
 // before its first command. It is read in the CLI's process, without a
