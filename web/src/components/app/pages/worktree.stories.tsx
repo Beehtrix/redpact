@@ -16,7 +16,7 @@ export const Tests: Story = {
   args: demo.args,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByRole("tab", { name: "Tests" }));
-    await canvas.findByText("go test ./...");
+    await canvas.findByText("kafka");
   },
 };
 export const AgentChat: Story = {
@@ -26,7 +26,7 @@ export const AgentChat: Story = {
     await canvas.findByRole("textbox", { name: "Message" });
   },
 };
-export const Blocked: Story = { args: { ...demo.args, initialCheckout: "cache" } };
+export const Blocked: Story = { args: { ...demo.args, initialCheckout: "signup" } };
 const matchingPaths = ["billing", "profile"].map((folder) => "packages/workspace/src/components/" + folder + "/index.ts");
 export const DesktopReview: Story = {
   args: {
@@ -37,7 +37,7 @@ export const DesktopReview: Story = {
           rows: [{ ...rows[0], files: matchingPaths.map((name) => ({ path: name, insertions: 1, deletions: 1 })) }, ...rows.slice(1)],
         };
       }
-      if (path === "checkouts/history/changes") {
+      if (path === "checkouts/vacancy/changes") {
         return {
           files: matchingPaths.map((name) => ({
             path: name,
@@ -48,7 +48,7 @@ export const DesktopReview: Story = {
         };
       }
       const value = await demo.args!.read!(path, signal);
-      if (path === "reports/history") {
+      if (path === "reports/vacancy") {
         const view = value as { facts: object };
         return { ...view, facts: { ...view.facts, files: { changed: 2, insertions: 2, deletions: 2 } } };
       }
@@ -70,17 +70,17 @@ small { display:block; color:var(--rp-muted); font-size:13px }
 summary { color:var(--rp-fg); font-size:14px; font-weight:500 }
 @media(max-width:520px){ .flow{flex-direction:column; align-items:start} .arrow{transform:rotate(90deg)} }
 </style>
-<p>Refreshing the page now brings you back to the run you were reading. Each worktree remembers its own selection.</p>
+<p>Opening a seat now tells the family at the front of the waitlist straight away. Families are told in the order they joined.</p>
 <div class="flow">
-<div class="step"><small>Selected run</small>Run #41</div>
+<div class="step"><small>Daycare</small>1 seat opens</div>
 <span class="arrow">→</span>
-<div class="step"><small>Refresh</small>Check history</div>
+<div class="step"><small>Waitlist</small>Front family leaves the list</div>
 <span class="arrow">→</span>
-<div class="step"><small>Restored run</small>Run #41</div>
+<div class="step"><small>Kafka</small>Vacancy notice sent</div>
 </div>
-<details><summary>What if the saved run is gone?</summary>
-<p>When the saved run has expired, the latest available run opens. Switching worktrees leaves the original selection intact.</p>
-<button data-file="web/src/run-list.tsx">View run-list.tsx</button>
+<details><summary>What about the cached seat count?</summary>
+<p>The Redis entry for that daycare is dropped in the same step, so the status page reads the new count instead of waiting a minute.</p>
+<button data-file="src/main/kotlin/waitlist/VacancyAlerts.kt">View VacancyAlerts.kt</button>
 </details>`;
 
 function htmlStory(text: string): Story {
@@ -89,7 +89,7 @@ function htmlStory(text: string): Story {
       ...demo.args,
       read: async (path, signal) => {
         const value = await demo.args!.read!(path, signal);
-        if (path === "reports/history") {
+        if (path === "reports/vacancy") {
           const view = value as { summary: object };
           return { ...view, summary: { ...view.summary, format: "html", text } };
         }

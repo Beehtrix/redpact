@@ -21,7 +21,7 @@ type Story = StoryObj<typeof meta>;
 export const Branches: Story = {};
 export const Selected: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: /Isolate the worktree cache/ }));
+    await userEvent.click(canvas.getByRole("button", { name: /Ignore retried signups/ }));
   },
 };
 export const Truncated: Story = { args: { graph: { ...graph, truncated: true } } };
@@ -30,18 +30,18 @@ export const Empty: Story = { args: { graph: { ...graph, commits: [], branches: 
 export const Changes: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("tab", { name: "Changes" }));
-    await canvas.findByRole("button", { name: "web/src/history.ts", pressed: true });
+    await canvas.findByRole("button", { name: "src/main/kotlin/waitlist/VacancyAlerts.kt", pressed: true });
   },
 };
 
 const parallel = [
-  "feat/run-history",
-  "fix/cache",
-  "feat/keyboard-navigation",
-  "docs/setup",
-  "refactor/checkout",
-  "feat/log-viewer",
-  "fix/retry",
+  "feat/vacancy-alerts",
+  "fix/duplicate-signup",
+  "feat/waitlist-search",
+  "docs/local-setup",
+  "refactor/signup-form",
+  "feat/opening-hours",
+  "fix/cache-expiry",
   "chore/dependencies",
 ];
 export const ParallelBranches: Story = {

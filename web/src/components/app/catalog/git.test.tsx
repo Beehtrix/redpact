@@ -41,11 +41,11 @@ it("shows a compact history with persistent detail tabs and keyboard navigation"
   expect(screen.getByText("Description")).toBeDefined();
   expect(screen.getByRole("region", { name: "Commit history" }).tabIndex).toBe(0);
   expect(screen.getByRole("separator", { name: "History height" })).toBeDefined();
-  const first = screen.getByRole("button", { name: /Restore the selected run/ });
+  const first = screen.getByRole("button", { name: /Notify waiting families/ });
   expect(first.getAttribute("aria-pressed")).toBe("true");
   fireEvent.mouseDown(screen.getByRole("tab", { name: "Changes" }));
   fireEvent.keyDown(first, { key: "ArrowDown" });
-  expect(screen.getByRole("button", { name: /Isolate the worktree cache/ }).getAttribute("aria-pressed")).toBe("true");
+  expect(screen.getByRole("button", { name: /Ignore retried signups/ }).getAttribute("aria-pressed")).toBe("true");
   expect(screen.getByRole("tab", { name: "Changes", selected: true })).toBeDefined();
 });
 

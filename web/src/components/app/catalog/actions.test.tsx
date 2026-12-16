@@ -14,13 +14,13 @@ afterEach(() => {
 
 it("restores a draft after visiting another worktree and prevents questions without a report", async () => {
   render(<Dashboard />);
-  await screen.findByText(/Work report · v3/);
+  await screen.findByText(/Work report · v2/);
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   fireEvent.change(screen.getByRole("textbox", { name: "Message" }), { target: { value: "Pending question" } });
-  fireEvent.click(screen.getByRole("button", { name: "fix/cache" }));
+  fireEvent.click(screen.getByRole("button", { name: "docs/local-setup" }));
   expect(screen.getByRole("button", { name: "Agent" }).hasAttribute("disabled")).toBe(true);
-  fireEvent.click(screen.getByRole("button", { name: "feat/run-history" }));
-  await screen.findByText(/Work report · v3/);
+  fireEvent.click(screen.getByRole("button", { name: "feat/vacancy-alerts" }));
+  await screen.findByText(/Work report · v2/);
   fireEvent.click(screen.getByRole("button", { name: "Agent" }));
   expect(screen.getByDisplayValue("Pending question")).toBeDefined();
 });
@@ -31,7 +31,7 @@ it("shows a completed merge and prevents repeat delivery", async () => {
     <Dashboard
       read={async (path, signal) => {
         const data = await stories.Overview.args!.read!(path, signal);
-        return delivered && path === "reports/history" ? { ...(data as object), state: "merged", delivery: { state: "merged" } } : data;
+        return delivered && path === "reports/vacancy" ? { ...(data as object), state: "merged", delivery: { state: "merged" } } : data;
       }}
       write={async () => {
         delivered = true;
@@ -39,7 +39,7 @@ it("shows a completed merge and prevents repeat delivery", async () => {
       }}
     />,
   );
-  await screen.findByText(/Work report · v3/);
+  await screen.findByText(/Work report · v2/);
   fireEvent.click(screen.getByRole("button", { name: "Merge" }));
   expect(await within(screen.getByRole("main")).findByText("Merged")).toBeDefined();
   expect(screen.getByRole("button", { name: "Merge" }).hasAttribute("disabled")).toBe(true);
@@ -51,7 +51,7 @@ it("refreshes an accepted delivery and retries a conflict only on request", asyn
     <Dashboard
       read={async (path, signal) => {
         const data = await stories.Overview.args!.read!(path, signal);
-        if (path !== "reports/history" || !write.mock.calls.length) {
+        if (path !== "reports/vacancy" || !write.mock.calls.length) {
           return data;
         }
         return {
@@ -63,7 +63,7 @@ it("refreshes an accepted delivery and retries a conflict only on request", asyn
       write={write}
     />,
   );
-  await screen.findByText(/Work report · v3/);
+  await screen.findByText(/Work report · v2/);
   fireEvent.click(screen.getByRole("button", { name: "Merge" }));
   expect((await screen.findByRole("alert")).textContent).toContain("src/index.ts");
   expect(write).toHaveBeenCalledTimes(1);

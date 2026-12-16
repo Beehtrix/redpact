@@ -13,7 +13,7 @@ export const Changes: Story = {
   play: async (ctx) => {
     await history(ctx);
     await ctx.userEvent.click(await ctx.canvas.findByRole("tab", { name: "Changes" }));
-    await ctx.canvas.findByRole("button", { name: "web/src/history.ts", pressed: true });
+    await ctx.canvas.findByRole("button", { name: "src/main/kotlin/waitlist/VacancyAlerts.kt", pressed: true });
   },
 };
 export const FileTree: Story = {
@@ -39,7 +39,7 @@ export const LargeCommit: Story = {
       }
       if (path.endsWith("/changes")) {
         const files = Array.from({ length: 40 }, (_, index) => ({
-          path: index === 0 ? "web/src/history.ts" : "web/src/history/entry-" + index + ".ts",
+          path: index === 0 ? "src/main/kotlin/waitlist/VacancyAlerts.kt" : "src/main/kotlin/waitlist/fixtures/Entry" + index + ".kt",
           status: "added",
           old: null,
           new: Array.from(
@@ -48,7 +48,7 @@ export const LargeCommit: Story = {
               "export const run" +
               line +
               " = " +
-              JSON.stringify({ id: line, branch: "feat/run-history", selected: line === 41, file: index }),
+              JSON.stringify({ id: line, branch: "feat/vacancy-alerts", selected: line === 41, file: index }),
           ),
         }));
         return {

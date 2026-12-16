@@ -19,7 +19,7 @@ it("runs the demo on sample data without the runtime API", async () => {
   vi.stubGlobal("fetch", fetch);
   vi.stubGlobal("EventSource", vi.fn());
   render(<App {...await appProps("mock")} />);
-  expect(await screen.findByRole("button", { name: "feat/run-history" })).toBeDefined();
+  expect(await screen.findByRole("button", { name: "feat/vacancy-alerts" })).toBeDefined();
   expect(fetch).not.toHaveBeenCalled();
   expect(EventSource).not.toHaveBeenCalled();
 });
