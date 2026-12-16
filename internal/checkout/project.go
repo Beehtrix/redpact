@@ -62,8 +62,11 @@ type StackService struct {
 	Kind     config.ServiceKind `json:"kind"`
 	Provider string             `json:"provider,omitempty"`
 	// Repo is the repository a Compose file or an app belongs to.
-	Repo  string `json:"repo,omitempty"`
-	Image string `json:"image,omitempty"`
+	Repo string `json:"repo,omitempty"`
+	// RepoID is an app's repository, by the ID the repository API reads
+	// it at.
+	RepoID string `json:"repoId,omitempty"`
+	Image  string `json:"image,omitempty"`
 	// Path and ComposeService locate a Compose service.
 	Path           string `json:"path,omitempty"`
 	ComposeService string `json:"composeService,omitempty"`

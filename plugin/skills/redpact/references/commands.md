@@ -173,6 +173,33 @@ The Tests tab shows the session after refresh. Headers and query strings
 stay out of the record. Body previews can contain sensitive data.
 Continue to run the project's automated checks for the work report.
 
+## The base branch app
+
+`redpact app` reaches the repository's app running at the tip of its base
+branch, so you can compare what this worktree does with what the base
+branch does, or show a reviewer the app before the change. Redpact runs it
+in a container from the base branch's own `workspace` image and `app`
+settings, with the services its project entry `uses`, and keeps it running
+until someone stops it. When the base branch moves, it prepares the new tip
+beside the running app and swaps them once the new one answers.
+
+- `redpact app` prints the app as it is now.
+- `redpact app start` asks for it and returns at once, usually `starting`;
+  run `redpact app` again until `state` is `running` or `failed`. A build
+  takes as long as the repository's build. A person may have started it
+  already; starting it again does no harm and retries a failed commit.
+- `redpact app stop` stops it. Stop only an app you started for your task,
+  and only when the user does not want to look at it.
+
+It prints `ok` and `app`: `repoId`, `repo`, `branch`, `state` (`starting`,
+`running`, `failed` or `stopped`), `commit`, `url`, `startedAt` and `detail`.
+`url` is where the app answers while it is `running`. `update` is a newer
+base commit being prepared (`starting`) or the last one that failed
+(`failed`, with `detail`) while the older app keeps running. When `state`
+is `failed`, `detail` says why, such as a missing `app` or `workspace` in the
+base branch's settings or the build's last lines; tell the user, since only
+a change to the base branch fixes it.
+
 ## Exit codes
 
 For `redpact test`; the other commands use 0, 2 and 3 the same way.

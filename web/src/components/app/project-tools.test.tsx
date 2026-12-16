@@ -82,3 +82,44 @@ it("previews the HTML diagram in the same sandbox as a saved diagram", () => {
   expect(frame.getAttribute("sandbox")).toBe("");
   expect(frame.getAttribute("src")).toMatch(/^data:text\/html/);
 });
+
+const appStack = {
+  services: [{ name: "web", kind: "app", repo: "web", repoId: "r/1", state: "ready", detail: "", uses: [], variants: [], instances: [] }],
+};
+
+it("starts, opens and stops an app's base branch app", async () => {
+  let app: object = { repoId: "r/1", repo: "/src/web", state: "stopped" };
+  const read = vi.fn(async (path: string) => (path.endsWith("/stack") ? appStack : { ok: true, app }));
+  const write = vi.fn(async (path: string) => {
+    app = path.endsWith(":start")
+      ? { ...app, state: "running", branch: "main", commit: "abcdef1234", url: "http://127.0.0.1:50001" }
+      : { ...app, state: "stopped" };
+    return { ok: true, app };
+  });
+  render(<Infrastructure project={project} read={read} write={write} />);
+  fireEvent.click(await screen.findByRole("button", { name: /web/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "Start base app" }));
+  const link = await screen.findByRole("link", { name: "http://127.0.0.1:50001" });
+  expect(link.getAttribute("target")).toBe("_blank");
+  expect(write).toHaveBeenCalledWith("repos/r%2F1/baseApp:start", {});
+  expect(screen.getByText("main at abcdef1")).toBeDefined();
+  fireEvent.click(screen.getByRole("button", { name: "Stop base app" }));
+  expect(await screen.findByRole("button", { name: "Start base app" })).toBeDefined();
+  expect(write).toHaveBeenCalledWith("repos/r%2F1/baseApp:stop", {});
+});
+
+it("says why a base branch app failed while the last one keeps running", async () => {
+  const app = {
+    repoId: "r/1",
+    repo: "/src/web",
+    state: "running",
+    commit: "abcdef1234",
+    url: "http://127.0.0.1:50001",
+    update: { commit: "1234567890", state: "failed", detail: "the build exited with code 2" },
+  };
+  const read = vi.fn(async (path: string) => (path.endsWith("/stack") ? appStack : { ok: true, app }));
+  render(<Infrastructure project={project} read={read} write={vi.fn()} />);
+  fireEvent.click(await screen.findByRole("button", { name: /web/ }));
+  expect(await screen.findByText("1234567 failed: the build exited with code 2")).toBeDefined();
+  expect(screen.getByRole("link", { name: "http://127.0.0.1:50001" })).toBeDefined();
+});

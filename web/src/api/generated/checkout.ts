@@ -4,6 +4,59 @@ import type * as evidence from "./evidence";
 import type * as git from "./git";
 
 //////////
+// source: baseapp.go
+
+/**
+ * BaseAppState is where a repository's base branch app stands.
+ */
+export const BaseAppStateStarting = "starting";
+export const BaseAppStateRunning = "running";
+export const BaseAppStateFailed = "failed";
+export const BaseAppStateStopped = "stopped";
+export type BaseAppState = typeof BaseAppStateStarting | typeof BaseAppStateRunning | typeof BaseAppStateFailed | typeof BaseAppStateStopped;
+/**
+ * BaseApp is a repository's app running in a container at the tip of its
+ * base branch, kept up for people and agents to look at.
+ */
+export interface BaseApp {
+  repoId: string;
+  /**
+   * Repo is the repository's main worktree.
+   */
+  repo: string;
+  branch?: string;
+  /**
+   * State is running while an app answers at URL, even when a newer
+   * commit is being prepared in Update.
+   */
+  state: BaseAppState;
+  /**
+   * Commit is the code that runs, or the code being prepared or that
+   * failed when nothing runs.
+   */
+  commit?: string;
+  url?: string;
+  startedAt?: string;
+  /**
+   * Detail says why the app failed.
+   */
+  detail?: string;
+  /**
+   * Update is a newer base commit being prepared, or the last one that
+   * failed, while the app above keeps running.
+   */
+  update?: BaseAppUpdate;
+}
+/**
+ * BaseAppUpdate is one commit of the base branch being prepared.
+ */
+export interface BaseAppUpdate {
+  commit: string;
+  state: BaseAppState;
+  detail?: string;
+}
+
+//////////
 // source: board.go
 
 /**
@@ -325,6 +378,11 @@ export interface StackService {
    * Repo is the repository a Compose file or an app belongs to.
    */
   repo?: string;
+  /**
+   * RepoID is an app's repository, by the ID the repository API reads
+   * it at.
+   */
+  repoId?: string;
   image?: string;
   /**
    * Path and ComposeService locate a Compose service.

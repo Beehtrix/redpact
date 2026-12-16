@@ -218,8 +218,16 @@ func (s *Service) Stack(ctx context.Context, projectID string) (Stack, error) {
 		names = append(names, name)
 	}
 	slices.Sort(names)
+	repoIDs := map[string]string{}
+	for _, r := range projects[i].Repos {
+		repoIDs[r.Name] = r.ID
+	}
 	for _, name := range names {
-		out.Services = append(out.Services, describeService(list.Services[name], running, engineUp))
+		svc := describeService(list.Services[name], running, engineUp)
+		if svc.Kind == config.ServiceKindApp {
+			svc.RepoID = repoIDs[svc.Repo]
+		}
+		out.Services = append(out.Services, svc)
 	}
 	return out, nil
 }

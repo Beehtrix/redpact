@@ -1,7 +1,7 @@
 ---
 name: redpact
 description: Run a worktree's tests through Redpact, read its JSON answers, write the work report and answer change requests, or set Redpact up for a repository. Use whenever a repository has .redpact/settings.json or the user mentions Redpact, before running any test, lint or build command there, when starting a worktree or branch for a task, when checking whether a change is ready to merge, when writing or updating a work report, when a merge or pull request Redpact made failed, and when the user asks to set Redpact up or to connect a repository.
-compatibility: Needs the redpact CLI with contract 1 (redpact context prints it).
+compatibility: Needs the redpact CLI with contract 2 (redpact context prints it).
 ---
 
 # Redpact
@@ -24,7 +24,7 @@ Run `redpact context` in the worktree before anything else. It works without
 a running Redpact and prints:
 
 ```json
-{"ok": true, "version": "0.9.0", "contract": 1,
+{"ok": true, "version": "0.9.0", "contract": 2,
  "report": {"language": "ko", "format": "html"},
  "instructions": "..."}
 ```
@@ -33,10 +33,10 @@ a running Redpact and prints:
   the user and point them to the install steps in Redpact's README. Do not
   install it yourself, and do not run the test commands yourself in its
   place.
-- **`context` is an unknown command, or `contract` is below 1**: the
+- **`context` is an unknown command, or `contract` is below 2**: the
   installed Redpact is older than this skill. Ask the user to run
   `redpact update`.
-- **`contract` is above 1**: this skill is older than the installed Redpact.
+- **`contract` is above 2**: this skill is older than the installed Redpact.
   Ask the user to update the plugin (`claude plugin update redpact@redpact`
   in Claude Code, `codex plugin marketplace upgrade redpact` in Codex), then
   start a new session.
@@ -114,7 +114,8 @@ Read the one you need when you need it:
 
 | When | Read |
 |---|---|
-| An answer's fields: `status`, `test`, `result`, delivery, `release`, `explore`, `doctor`, exit codes | [references/commands.md](references/commands.md) |
+| An answer's fields: `status`, `test`, `result`, delivery, `release`, `explore`, `app`, `doctor`, exit codes | [references/commands.md](references/commands.md) |
+| You want to see or compare the app as the base branch runs it | [references/commands.md](references/commands.md#the-base-branch-app) |
 | Writing and submitting the work report | [references/report.md](references/report.md), all of it, before you write |
 | The user asks to set Redpact up, a project's services, or the architecture diagram | [references/setup.md](references/setup.md) |
 | Any answer with an `error.code` | [references/errors.md](references/errors.md) |

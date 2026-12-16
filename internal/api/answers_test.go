@@ -119,7 +119,7 @@ func keys[K ~string, V any](m map[K]V) []string {
 // message.
 func TestSkillListsEveryErrorCode(t *testing.T) {
 	listed := skillCodes(t)
-	for _, c := range slices.Concat(TestCodes, StatusCodes, ResultCodes, ReleaseCodes, SetupCodes, ProjectCodes, DiagramCodes, []string{"proposal_unreadable"}) {
+	for _, c := range slices.Concat(TestCodes, StatusCodes, ResultCodes, ReleaseCodes, SetupCodes, ProjectCodes, DiagramCodes, BaseAppCodes, []string{"proposal_unreadable"}) {
 		if !slices.Contains(listed, c) {
 			t.Errorf("errors.md does not explain error code %q", c)
 		}

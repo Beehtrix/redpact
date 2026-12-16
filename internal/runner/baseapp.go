@@ -1,0 +1,700 @@
+package runner
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net"
+	"path"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/wo658/redpact/internal/checkout"
+	"github.com/wo658/redpact/internal/config"
+	"github.com/wo658/redpact/internal/docker"
+	"github.com/wo658/redpact/internal/evidence"
+)
+
+// BaseAppPort is the port a base branch app listens on in its container;
+// the app gets it as PORT and {port}.
+const BaseAppPort = 8080
+
+// BaseAppFollowEvery is how often the runtime checks whether a base
+// branch moved.
+const BaseAppFollowEvery = 30 * time.Second
+
+// ErrBaseAppNoRepo: the folder is in no Git repository.
+var ErrBaseAppNoRepo = errors.New("not in a Git repository")
+
+// The app runs in the background of its container; its process ID and
+// output are kept in these files there, to tell whether it still runs and
+// why it stopped.
+const (
+	baseAppPID = "/tmp/redpact-app.pid"
+	baseAppLog = "/tmp/redpact-app.log"
+)
+
+// BaseAppRefs reads a repository's base branch; *Baseline is one.
+type BaseAppRefs interface {
+	Ref(ctx context.Context, root string) (Ref, error)
+}
+
+// BaseAppGit finds a folder's repository and keeps a worktree at a
+// commit; git.CLI is one.
+type BaseAppGit interface {
+	Checkout(ctx context.Context, dir string) (repo, branch string, err error)
+	Detached(ctx context.Context, repo, path, commit string) error
+}
+
+// BaseAppEngine runs the app's container; docker.Docker is one.
+type BaseAppEngine interface {
+	EnsureNetwork(ctx context.Context, name string, labels map[string]string) error
+	EnsureVolume(ctx context.Context, name string, labels map[string]string) error
+	StartIdle(ctx context.Context, spec docker.IdleSpec) (string, error)
+	ExecShell(ctx context.Context, id, dir string, env []string, line string, out io.Writer) (int, error)
+	Containers(ctx context.Context, labels map[string]string) ([]docker.Container, error)
+	Remove(ctx context.Context, id string) error
+}
+
+// BaseAppDeps starts the services an app uses; *Services is one.
+type BaseAppDeps interface {
+	AppDeps(ctx context.Context, root string) (AppDeps, error)
+	Start(ctx context.Context, req ServiceRequest) (Started, func(), error)
+}
+
+// BaseAppWants keeps which repositories want their base app running, so a
+// new runtime starts them again; store.BaseApps is one.
+type BaseAppWants interface {
+	Want(repo string) error
+	Unwant(repo string) error
+	Wanted() ([]string, error)
+}
+
+// BaseAppFiles reads a file of a worktree.
+type BaseAppFiles interface {
+	ReadFile(path string) ([]byte, error)
+}
+
+// BaseAppHTTP asks an app over HTTP; PortChecker is one.
+type BaseAppHTTP interface {
+	Get(ctx context.Context, url string) (int, error)
+}
+
+// BaseApps keeps each wanted repository's app running in a container at
+// the tip of its base branch, for people and agents to look at. When the
+// base branch moves it prepares the new commit beside the running app and
+// swaps them once the new one answers, so the app stays reachable; a
+// commit that fails leaves the old app running.
+type BaseApps struct {
+	Refs   BaseAppRefs
+	Git    BaseAppGit
+	Files  BaseAppFiles
+	Engine BaseAppEngine
+	// Copy copies the worktree at root into the container id's workspace.
+	Copy   func(ctx context.Context, id, root string, include []string) error
+	Deps   BaseAppDeps
+	Wants  BaseAppWants
+	HTTP   BaseAppHTTP
+	Clock  evidence.Clock
+	Events evidence.Publisher
+	// Home is the data folder's ID, on every name and label.
+	Home string
+	// Dir holds one worktree per repository at the commit last prepared.
+	Dir string
+	// PortHost is where published ports are reached.
+	PortHost string
+	// ReadyTimeout bounds how long an app without its own ready.timeout
+	// may take to answer; zero means config.DefaultReadyTimeout.
+	ReadyTimeout time.Duration
+	// Poll paces readiness checks; zero means half a second.
+	Poll time.Duration
+	// Log receives what went wrong in the background; nil discards it.
+	Log io.Writer
+	// Go runs a preparation; nil runs it in a goroutine.
+	Go func(func())
+
+	mu sync.Mutex
+	// ctx lives as long as the runtime; preparations run under it.
+	ctx  context.Context
+	apps map[string]*baseApp
+	busy map[string]*sync.Mutex
+}
+
+// baseApp is one wanted repository's app.
+type baseApp struct {
+	repo, branch, project string
+	live                  *baseLive
+	next                  *baseTry
+}
+
+// baseLive is an app that answers.
+type baseLive struct {
+	commit, url string
+	started     time.Time
+	stop        func()
+}
+
+// baseTry is a commit being prepared, or the last one that failed.
+type baseTry struct {
+	commit string
+	state  checkout.BaseAppState
+	detail string
+	cancel context.CancelFunc
+}
+
+// Start wants the base app of the repository holding root and starts
+// preparing it unless it runs at the base branch's tip already. A commit
+// that failed is tried again.
+func (s *BaseApps) Start(ctx context.Context, root string) (checkout.BaseApp, error) {
+	repo, err := s.repoOf(ctx, root)
+	if err != nil {
+		return checkout.BaseApp{}, err
+	}
+	if err := s.Wants.Want(repo); err != nil {
+		return checkout.BaseApp{}, err
+	}
+	s.follow(ctx, repo, true)
+	return s.view(repo), nil
+}
+
+// Stop stops the base app of the repository holding root and forgets that
+// it was wanted.
+func (s *BaseApps) Stop(ctx context.Context, root string) (checkout.BaseApp, error) {
+	repo, err := s.repoOf(ctx, root)
+	if err != nil {
+		return checkout.BaseApp{}, err
+	}
+	if err := s.Wants.Unwant(repo); err != nil {
+		return checkout.BaseApp{}, err
+	}
+	s.mu.Lock()
+	app := s.apps[repo]
+	delete(s.apps, repo)
+	s.mu.Unlock()
+	project := ""
+	if app != nil {
+		project = app.project
+		if app.next != nil && app.next.cancel != nil {
+			app.next.cancel()
+		}
+		if app.live != nil {
+			app.live.stop()
+		}
+	}
+	// What a crashed runtime or a canceled preparation left goes too.
+	s.remove(ctx, map[string]string{docker.LabelBaseApp: evidence.RepoID(repo)})
+	s.publish(project)
+	return s.view(repo), nil
+}
+
+// Get returns the base app of the repository holding root.
+func (s *BaseApps) Get(ctx context.Context, root string) (checkout.BaseApp, error) {
+	repo, err := s.repoOf(ctx, root)
+	if err != nil {
+		return checkout.BaseApp{}, err
+	}
+	return s.view(repo), nil
+}
+
+// Follow prepares the base branch's new tip for every wanted repository
+// whose base branch moved since its app was prepared.
+func (s *BaseApps) Follow(ctx context.Context) {
+	wanted, err := s.Wants.Wanted()
+	if err != nil {
+		s.logf("cannot read the wanted base apps: %v", err)
+		return
+	}
+	for _, repo := range wanted {
+		s.follow(ctx, repo, false)
+	}
+}
+
+// FollowLoop calls Follow on every tick until ctx ends.
+func (s *BaseApps) FollowLoop(ctx context.Context, tick <-chan time.Time) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick:
+			s.Follow(ctx)
+		}
+	}
+}
+
+// Resume starts what a new runtime keeps: it takes over the apps a
+// runtime before it left running at their base branch's tip, removes
+// every other base app container, and prepares the rest. Preparations
+// live as long as ctx.
+func (s *BaseApps) Resume(ctx context.Context) {
+	s.mu.Lock()
+	s.ctx = ctx
+	s.mu.Unlock()
+	wanted, err := s.Wants.Wanted()
+	if err != nil {
+		s.logf("cannot read the wanted base apps: %v", err)
+	}
+	apps, err := s.Engine.Containers(ctx, map[string]string{docker.LabelHome: s.Home, docker.LabelKind: docker.KindBaseApp})
+	if err != nil {
+		// Without Docker nothing was left running; say so only when an
+		// app is wanted.
+		if len(wanted) > 0 {
+			s.logf("cannot list the base app containers: %v", err)
+		}
+		return
+	}
+	kept := map[string]bool{}
+	for _, repo := range wanted {
+		ref, err := s.Refs.Ref(ctx, repo)
+		if err != nil || ref.Commit == "" {
+			continue
+		}
+		id := evidence.RepoID(repo)
+		for _, c := range apps {
+			if c.Labels[docker.LabelBaseApp] != id || c.Labels[docker.LabelCommit] != ref.Commit || c.State != "running" {
+				continue
+			}
+			url := s.url(c.Ports[BaseAppPort])
+			if c.Ports[BaseAppPort] == 0 {
+				continue
+			}
+			if _, err := s.HTTP.Get(ctx, url); err != nil {
+				continue
+			}
+			deps, _ := s.Deps.AppDeps(ctx, repo)
+			commit := ref.Commit
+			s.mu.Lock()
+			app := s.app(repo)
+			app.branch, app.project = ref.Branch, deps.Project
+			app.live = &baseLive{commit: commit, url: url, started: c.CreatedAt, stop: func() {
+				s.remove(context.Background(), map[string]string{docker.LabelBaseApp: id, docker.LabelCommit: commit})
+			}}
+			s.mu.Unlock()
+			kept[id+"/"+commit] = true
+			break
+		}
+	}
+	all, err := s.Engine.Containers(ctx, map[string]string{docker.LabelHome: s.Home})
+	if err != nil {
+		s.logf("cannot list the base app containers: %v", err)
+		return
+	}
+	for _, c := range all {
+		id := c.Labels[docker.LabelBaseApp]
+		if id == "" || kept[id+"/"+c.Labels[docker.LabelCommit]] {
+			continue
+		}
+		if err := s.Engine.Remove(ctx, c.ID); err != nil {
+			s.logf("cannot remove base app container %s: %v", c.ID, err)
+		}
+	}
+	s.Follow(ctx)
+}
+
+// follow starts preparing repo's base branch tip unless its app runs it
+// already or it is being prepared. A tip that failed is tried again only
+// when retry is set.
+func (s *BaseApps) follow(ctx context.Context, repo string, retry bool) {
+	ref, err := s.Refs.Ref(ctx, repo)
+	var project string
+	s.mu.Lock()
+	known := s.apps[repo] != nil
+	s.mu.Unlock()
+	if !known {
+		deps, _ := s.Deps.AppDeps(ctx, repo)
+		project = deps.Project
+	}
+
+	s.mu.Lock()
+	app := s.app(repo)
+	if !known {
+		app.project = project
+	}
+	project = app.project
+	if err == nil && ref.Commit == "" {
+		err = errors.New("the repository has no base branch")
+	}
+	if err != nil {
+		if app.next != nil && app.next.state == checkout.BaseAppStateFailed && app.next.detail == err.Error() {
+			s.mu.Unlock()
+			return
+		}
+		if app.next != nil && app.next.cancel != nil {
+			app.next.cancel()
+		}
+		app.next = &baseTry{state: checkout.BaseAppStateFailed, detail: err.Error()}
+		s.mu.Unlock()
+		s.publish(project)
+		return
+	}
+	app.branch = ref.Branch
+	if app.live != nil && app.live.commit == ref.Commit {
+		app.next = nil
+		s.mu.Unlock()
+		return
+	}
+	if next := app.next; next != nil && next.commit == ref.Commit && (next.state == checkout.BaseAppStateStarting || !retry) {
+		s.mu.Unlock()
+		return
+	}
+	if app.next != nil && app.next.cancel != nil {
+		app.next.cancel()
+	}
+	parent := s.ctx
+	if parent == nil {
+		parent = context.WithoutCancel(ctx)
+	}
+	tctx, cancel := context.WithCancel(parent)
+	try := &baseTry{commit: ref.Commit, state: checkout.BaseAppStateStarting, cancel: cancel}
+	app.next = try
+	s.mu.Unlock()
+	s.publish(project)
+
+	run := func() { s.run(tctx, app, try, ref) }
+	if s.Go != nil {
+		s.Go(run)
+		return
+	}
+	go run()
+}
+
+// run prepares try and, once its app answers, puts it in place of the
+// running one.
+func (s *BaseApps) run(ctx context.Context, app *baseApp, try *baseTry, ref Ref) {
+	defer try.cancel()
+	live, err := s.prepare(ctx, ref)
+	s.mu.Lock()
+	if s.apps[app.repo] != app || app.next != try {
+		// Stopped, or a newer tip took its place.
+		s.mu.Unlock()
+		if live != nil {
+			live.stop()
+		}
+		return
+	}
+	if err != nil {
+		try.state, try.detail, try.cancel = checkout.BaseAppStateFailed, err.Error(), nil
+		s.mu.Unlock()
+		s.logf("base app of %s at %s: %v", app.repo, short(ref.Commit), err)
+		s.publish(app.project)
+		return
+	}
+	old := app.live
+	app.live, app.next = live, nil
+	s.mu.Unlock()
+	if old != nil {
+		old.stop()
+	}
+	s.publish(app.project)
+}
+
+// prepare checks the commit out, starts its app's services and a
+// container from its workspace image, builds and starts the app there and
+// waits until it answers. On error nothing it started is left.
+func (s *BaseApps) prepare(ctx context.Context, ref Ref) (*baseLive, error) {
+	id := evidence.RepoID(ref.Repo)
+	lock := s.lock(id)
+	lock.Lock()
+	defer lock.Unlock()
+
+	dir := filepath.Join(s.Dir, "app-"+id)
+	if err := s.Git.Detached(ctx, ref.Repo, dir, ref.Commit); err != nil {
+		return nil, fmt.Errorf("cannot check %s out: %w", short(ref.Commit), err)
+	}
+	data, err := s.Files.ReadFile(filepath.Join(dir, config.SettingsFile))
+	if err != nil {
+		return nil, fmt.Errorf("cannot read the settings at %s: %w", short(ref.Commit), err)
+	}
+	settings, _, err := config.Parse(data)
+	if err != nil {
+		return nil, fmt.Errorf("the settings at %s: %w", short(ref.Commit), err)
+	}
+	app, ws := settings.App, settings.Workspace
+	switch {
+	case app == nil:
+		return nil, fmt.Errorf("the settings at %s have no app", short(ref.Commit))
+	case ws == nil:
+		return nil, fmt.Errorf("the settings at %s have no workspace, so the app has no image to run in", short(ref.Commit))
+	}
+	deps, err := s.Deps.AppDeps(ctx, dir)
+	if err != nil {
+		return nil, err
+	}
+
+	marks := map[string]string{docker.LabelBaseApp: id, docker.LabelCommit: ref.Commit}
+	var stopDeps func()
+	stop := func() {
+		if stopDeps != nil {
+			stopDeps()
+		}
+		s.remove(context.WithoutCancel(ctx), marks)
+	}
+	fail := func(err error) (*baseLive, error) {
+		stop()
+		return nil, err
+	}
+	network := docker.Network(s.Home)
+	if err := s.Engine.EnsureNetwork(ctx, network, map[string]string{docker.LabelHome: s.Home, docker.LabelKind: docker.KindNetwork}); err != nil {
+		return nil, err
+	}
+	var exports map[string]string
+	if len(deps.Uses) > 0 {
+		started, stopped, err := s.Deps.Start(ctx, ServiceRequest{Root: dir, Uses: deps.Uses, Network: network, Labels: maps.Clone(marks), Out: io.Discard})
+		if err != nil {
+			return fail(fmt.Errorf("cannot start the services the app uses: %w", err))
+		}
+		stopDeps, exports = stopped, started.Env
+	}
+
+	labels := map[string]string{docker.LabelHome: s.Home, docker.LabelKind: docker.KindBaseApp}
+	maps.Copy(labels, marks)
+	spec := docker.IdleSpec{Name: docker.BaseAppContainer(s.Home, id, ref.Commit), Image: ws.Image, Network: network,
+		Volumes: map[string]string{}, Labels: labels, Docker: ws.Docker, Ports: []int{BaseAppPort}}
+	for _, p := range ws.Cache {
+		name := docker.CacheVolume(s.Home, id, p)
+		if err := s.Engine.EnsureVolume(ctx, name, map[string]string{docker.LabelHome: s.Home, docker.LabelKind: docker.KindCache, docker.LabelRepo: id}); err != nil {
+			return fail(err)
+		}
+		spec.Volumes[name] = p
+	}
+	// A container of this name is one an earlier try left.
+	s.remove(ctx, map[string]string{docker.LabelKind: docker.KindBaseApp, docker.LabelBaseApp: id, docker.LabelCommit: ref.Commit})
+	cid, err := s.Engine.StartIdle(ctx, spec)
+	if err != nil {
+		if cid != "" {
+			_ = s.Engine.Remove(context.WithoutCancel(ctx), cid)
+		}
+		return fail(fmt.Errorf("cannot start the container (%s): %w", ws.Image, err))
+	}
+	// The image need not have the folder a run's volume would make.
+	if code, err := s.Engine.ExecShell(ctx, cid, "/", nil, "mkdir -p "+config.WorkspaceDir, io.Discard); err != nil || code != 0 {
+		return fail(fmt.Errorf("cannot make %s in the container (exit %d): %v", config.WorkspaceDir, code, err))
+	}
+	if err := s.Copy(ctx, cid, dir, ws.Include); err != nil {
+		return fail(fmt.Errorf("cannot copy %s into the container: %w", short(ref.Commit), err))
+	}
+
+	workdir := path.Join(config.WorkspaceDir, app.Dir)
+	if app.Build != "" {
+		env, err := appEnv(nil, exports, app.Env, deps.Env, config.Endpoint{Host: "0.0.0.0"})
+		if err != nil {
+			return fail(err)
+		}
+		var out tail
+		bctx, cancel := context.WithTimeout(ctx, BuildTimeout)
+		code, err := s.Engine.ExecShell(bctx, cid, workdir, env, app.Build, &out)
+		cancel()
+		switch {
+		case err != nil:
+			return fail(fmt.Errorf("the build: %w", err))
+		case code != 0:
+			return fail(fmt.Errorf("the build exited with code %d:\n%s", code, out.String()))
+		}
+	}
+	env, err := appEnv(nil, exports, app.Env, deps.Env, config.Endpoint{Host: "0.0.0.0", Port: BaseAppPort})
+	if err != nil {
+		return fail(err)
+	}
+	if code, err := s.Engine.ExecShell(ctx, cid, workdir, env, launchInBackground(app.Command), io.Discard); err != nil || code != 0 {
+		return fail(fmt.Errorf("cannot start the app (exit %d): %v", code, err))
+	}
+
+	found, err := s.Engine.Containers(ctx, labels)
+	if err != nil {
+		return fail(err)
+	}
+	port := 0
+	for _, c := range found {
+		if c.ID == cid {
+			port = c.Ports[BaseAppPort]
+		}
+	}
+	if port == 0 {
+		return fail(fmt.Errorf("docker published no port for %d", BaseAppPort))
+	}
+	url := s.url(port)
+	if err := s.waitReady(ctx, cid, url, app); err != nil {
+		return fail(err)
+	}
+	return &baseLive{commit: ref.Commit, url: url, started: s.Clock.Now(), stop: stop}, nil
+}
+
+// waitReady waits until the app answers on its ready path, or on any path
+// with any status when it names none.
+func (s *BaseApps) waitReady(ctx context.Context, cid, url string, app *config.App) error {
+	timeout := app.ReadyTimeout
+	if timeout <= 0 {
+		timeout = s.ReadyTimeout
+	}
+	if timeout <= 0 {
+		timeout = config.DefaultReadyTimeout
+	}
+	poll := s.Poll
+	if poll <= 0 {
+		poll = 500 * time.Millisecond
+	}
+	check := url + app.ReadyPath
+	if app.ReadyPath == "" {
+		check = url + "/"
+	}
+	deadline := time.Now().Add(timeout)
+	for {
+		code, err := s.Engine.ExecShell(ctx, cid, "/", nil, `kill -0 "$(cat `+baseAppPID+`)"`, io.Discard)
+		if err != nil {
+			return err
+		}
+		if code != 0 {
+			var log bytes.Buffer
+			_, _ = s.Engine.ExecShell(ctx, cid, "/", nil, "tail -n 20 "+baseAppLog, &log)
+			return fmt.Errorf("the app exited before it was ready:\n%s", strings.TrimSpace(log.String()))
+		}
+		status, err := s.HTTP.Get(ctx, check)
+		if err == nil && (app.ReadyPath == "" || status < 400) {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("the app did not answer at %s within %s", check, timeout)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(poll):
+		}
+	}
+}
+
+// launchInBackground is the shell line that starts command and returns,
+// leaving it running in the container with its output and process ID in
+// files.
+func launchInBackground(command string) string {
+	quoted := "'" + strings.ReplaceAll(command, "'", `'\''`) + "'"
+	return "nohup sh -c " + quoted + " > " + baseAppLog + " 2>&1 < /dev/null & echo $! > " + baseAppPID
+}
+
+// view is repo's app as the API shows it.
+func (s *BaseApps) view(repo string) checkout.BaseApp {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := checkout.BaseApp{RepoID: evidence.RepoID(repo), Repo: repo, State: checkout.BaseAppStateStopped}
+	app := s.apps[repo]
+	if app == nil {
+		return out
+	}
+	out.Branch = app.branch
+	switch {
+	case app.live != nil:
+		started := app.live.started
+		out.State, out.Commit, out.URL = checkout.BaseAppStateRunning, app.live.commit, app.live.url
+		if !started.IsZero() {
+			out.StartedAt = &started
+		}
+		if app.next != nil {
+			out.Update = &checkout.BaseAppUpdate{Commit: app.next.commit, State: app.next.state, Detail: app.next.detail}
+		}
+	case app.next != nil:
+		out.State, out.Commit, out.Detail = app.next.state, app.next.commit, app.next.detail
+	default:
+		out.State = checkout.BaseAppStateStarting
+	}
+	return out
+}
+
+// app returns repo's record, made if there is none; s.mu is held.
+func (s *BaseApps) app(repo string) *baseApp {
+	if s.apps == nil {
+		s.apps = map[string]*baseApp{}
+	}
+	app, ok := s.apps[repo]
+	if !ok {
+		app = &baseApp{repo: repo}
+		s.apps[repo] = app
+	}
+	return app
+}
+
+// lock is the lock of a repository's worktree: one preparation uses it
+// at a time.
+func (s *BaseApps) lock(id string) *sync.Mutex {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.busy == nil {
+		s.busy = map[string]*sync.Mutex{}
+	}
+	l, ok := s.busy[id]
+	if !ok {
+		l = &sync.Mutex{}
+		s.busy[id] = l
+	}
+	return l
+}
+
+func (s *BaseApps) repoOf(ctx context.Context, root string) (string, error) {
+	repo, _, err := s.Git.Checkout(ctx, root)
+	if err != nil || repo == "" {
+		return "", fmt.Errorf("%w: %s", ErrBaseAppNoRepo, root)
+	}
+	return repo, nil
+}
+
+// remove removes the containers of this data folder carrying labels.
+func (s *BaseApps) remove(ctx context.Context, labels map[string]string) {
+	all := map[string]string{docker.LabelHome: s.Home}
+	maps.Copy(all, labels)
+	found, err := s.Engine.Containers(ctx, all)
+	if err != nil {
+		s.logf("cannot list base app containers: %v", err)
+		return
+	}
+	for _, c := range found {
+		if err := s.Engine.Remove(ctx, c.ID); err != nil {
+			s.logf("cannot remove base app container %s: %v", c.ID, err)
+		}
+	}
+}
+
+func (s *BaseApps) url(port int) string {
+	host := s.PortHost
+	if host == "" {
+		host = "127.0.0.1"
+	}
+	return "http://" + net.JoinHostPort(host, strconv.Itoa(port))
+}
+
+func (s *BaseApps) publish(project string) {
+	if s.Events == nil {
+		return
+	}
+	s.Events.Publish(evidence.Event{Type: evidence.StackChanged, At: s.Clock.Now(), ProjectID: project})
+}
+
+func (s *BaseApps) logf(format string, args ...any) {
+	if s.Log != nil {
+		fmt.Fprintf(s.Log, "redpact: "+format+"\n", args...)
+	}
+}
+
+// tail keeps the last lines written to it.
+type tail struct{ buf []byte }
+
+const tailLines = 20
+
+func (t *tail) Write(p []byte) (int, error) {
+	t.buf = append(t.buf, p...)
+	if len(t.buf) > 64<<10 {
+		t.buf = t.buf[len(t.buf)-32<<10:]
+	}
+	return len(p), nil
+}
+
+func (t *tail) String() string {
+	lines := strings.Split(strings.TrimRight(string(t.buf), "\n"), "\n")
+	if len(lines) > tailLines {
+		lines = lines[len(lines)-tailLines:]
+	}
+	return strings.Join(lines, "\n")
+}

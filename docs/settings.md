@@ -116,6 +116,24 @@ A repository whose app another test needs describes how to build and start
 it under `app` in its settings. A container service can start from seeded
 data with a `snapshot`. The redpact skill explains both.
 
+### The base branch app
+
+A repository with both `app` and `workspace` in its settings can keep its
+app running at the tip of its base branch, to compare a change with or to
+look at before review. Start it with **Start base app** on the app's row
+under **Infrastructure → Services**, or with `redpact app start` in any of
+the repository's worktrees; `redpact app` prints its state and address and
+`redpact app stop` stops it.
+
+Redpact runs it in a container from the base branch's own `workspace`
+image, builds and starts it with the base branch's `app` settings, and
+starts the services its project entry `uses` beside it. The app listens on
+`PORT` (8080 in the container), published on a free port of this machine.
+When the base branch moves, Redpact prepares the new tip next to the
+running app and swaps them once the new one answers; a commit that fails
+leaves the older app running and says why. The app comes back when the
+runtime restarts, until someone stops it.
+
 ## Local values
 
 Per-machine values such as database URLs and API keys never go into the

@@ -119,6 +119,8 @@ type Config struct {
 	Updates Updates
 	// Releaser removes worktrees' workspace volumes on request.
 	Releaser Releaser
+	// BaseApps keeps repositories' apps running at their base branch.
+	BaseApps BaseApps
 	// Lists drafts, checks, keeps and saves projects' service lists.
 	Lists Lists
 	// LocalValues lists, sets and removes repositories' local values for
@@ -223,6 +225,9 @@ func New(cfg Config, port int) http.Handler {
 	api.HandleFunc("GET /api/v1/repos/{repo}/work", h.work)
 	api.HandleFunc("GET /api/v1/repos/{repo}/tests", h.repoTests)
 	api.HandleFunc("GET /api/v1/repos/{repo}/localValues", h.listLocalValues)
+	api.HandleFunc("GET /api/v1/repos/{repo}/baseApp", h.getBaseApp)
+	api.HandleFunc("POST /api/v1/repos/{repo}/baseApp:start", h.startBaseApp)
+	api.HandleFunc("POST /api/v1/repos/{repo}/baseApp:stop", h.stopBaseApp)
 	// PATCH creates a value that is missing, so a name is set in one call.
 	api.HandleFunc("PATCH /api/v1/repos/{repo}/localValues/{name}", h.setLocalValue)
 	api.HandleFunc("DELETE /api/v1/repos/{repo}/localValues/{name}", h.unsetLocalValue)

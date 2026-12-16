@@ -92,6 +92,18 @@ func clientCommands() []clientCommand {
 			call: func(c Client, dir string) (any, error) { return c.LocalValueNames(ctx, dir) },
 		},
 		{
+			name: "app", path: "GET /api/v1/repos/r1/baseApp", sent: `null`, worktree: true,
+			call: func(c Client, dir string) (any, error) { return c.BaseApp(ctx, dir) },
+		},
+		{
+			name: "app start", path: "POST /api/v1/repos/r1/baseApp:start", sent: `null`, worktree: true,
+			call: func(c Client, dir string) (any, error) { return c.StartBaseApp(ctx, dir) },
+		},
+		{
+			name: "app stop", path: "POST /api/v1/repos/r1/baseApp:stop", sent: `null`, worktree: true,
+			call: func(c Client, dir string) (any, error) { return c.StopBaseApp(ctx, dir) },
+		},
+		{
 			name: "env unset", path: "DELETE /api/v1/repos/r1/localValues/A", sent: `null`, worktree: true,
 			call: func(c Client, dir string) (any, error) { return c.UnsetLocalValue(ctx, dir, "A") },
 		},

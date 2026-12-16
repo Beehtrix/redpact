@@ -143,3 +143,31 @@ func TestStartReusesSessionService(t *testing.T) {
 		})
 	}
 }
+
+func TestStartIdlePublishesPorts(t *testing.T) {
+	tests := []struct {
+		name      string
+		publishIP string
+		want      string
+	}{
+		{name: "any address", want: "-p 8080"},
+		{name: "one address", publishIP: "127.0.0.1", want: "-p 127.0.0.1::8080"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var created string
+			d := Docker{PublishIP: tt.publishIP, Run: func(_ context.Context, args ...string) ([]byte, []byte, error) {
+				if args[0] == "create" {
+					created = strings.Join(args, " ")
+				}
+				return []byte("abc\n"), nil, nil
+			}}
+			if _, err := d.StartIdle(context.Background(), IdleSpec{Name: "n", Image: "img", Ports: []int{8080}}); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(created, tt.want+" ") {
+				t.Fatalf("create = %q, want %q in it", created, tt.want)
+			}
+		})
+	}
+}

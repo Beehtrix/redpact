@@ -162,13 +162,7 @@ func (d Docker) createService(ctx context.Context, s Spec, name string, kept boo
 	for _, k := range sorted(s.Env) {
 		args = append(args, "-e", k+"="+s.Env[k])
 	}
-	for _, p := range s.Ports {
-		publish := strconv.Itoa(p)
-		if d.PublishIP != "" {
-			publish = d.PublishIP + "::" + publish
-		}
-		args = append(args, "-p", publish)
-	}
+	args = append(args, d.publish(s.Ports)...)
 	for _, m := range s.Mounts {
 		mount := "type=bind,source=" + m.Source + ",target=" + m.Target
 		if m.ReadOnly {
@@ -203,6 +197,20 @@ func (d Docker) createService(ctx context.Context, s Spec, name string, kept boo
 		return Started{}, err
 	}
 	return Started{ID: id, Name: name, Ports: ports}, nil
+}
+
+// publish asks docker to publish ports on random host ports, on PublishIP
+// when it is set.
+func (d Docker) publish(ports []int) []string {
+	var args []string
+	for _, p := range ports {
+		publish := strconv.Itoa(p)
+		if d.PublishIP != "" {
+			publish = d.PublishIP + "::" + publish
+		}
+		args = append(args, "-p", publish)
+	}
+	return args
 }
 
 func (d Docker) ports(ctx context.Context, id string) (map[int]int, error) {

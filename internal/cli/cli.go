@@ -68,6 +68,9 @@ type Env struct {
 	// Releaser removes a worktree's workspace volume; nil
 	// when this machine has no data folder.
 	Releaser Releaser
+	// BaseApps reaches repositories' base branch apps; nil when this
+	// machine has no data folder.
+	BaseApps BaseApps
 	// Vault keeps the local values of each repository.
 	Vault Vault
 	// Updater installs newer published builds; nil when this build has
@@ -120,6 +123,8 @@ commands:
                    print the worktree's work report as JSON, after
                    submitting your summary of the work when one is given
   release          remove the worktree's containers and workspace volume
+  app [start|stop] print, start or stop the repository's app running in
+                   a container at the tip of its base branch
   env set <name>   keep a value for this repository's tests on this
                    machine, read from standard input
   env list         print the names of this repository's local values
@@ -191,6 +196,8 @@ func Run(ctx context.Context, args []string, env Env) int {
 		return envCommand(ctx, args[1:], env)
 	case "release":
 		return release(ctx, args[1:], env)
+	case "app":
+		return appCommand(ctx, args[1:], env)
 	case "update":
 		return updateCommand(ctx, args[1:], env)
 	case "serve", "open":

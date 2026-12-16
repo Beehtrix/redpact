@@ -48,3 +48,12 @@ A code not listed here means what the table above says.
 | `page_unreadable` | the diagram file cannot be read |
 | `invalid_request` | the diagram page is empty |
 | `too_large` | the diagram page is over 1024 KiB |
+
+## The base branch app
+
+A code not listed here means what the first table says.
+
+| Code | Meaning |
+|---|---|
+| `no_worktree` | the folder is not inside a git repository |
+| `not_found` | the runtime does not know the repository yet; run `redpact status` in it once, then ask again |

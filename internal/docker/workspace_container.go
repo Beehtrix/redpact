@@ -26,6 +26,8 @@ type IdleSpec struct {
 	Labels  map[string]string
 	// Docker mounts the engine's socket.
 	Docker bool
+	// Ports are published on random host ports.
+	Ports []int
 }
 
 // idle keeps the container up until it is told to stop, and stops at once
@@ -72,6 +74,7 @@ func (d Docker) StartIdle(ctx context.Context, spec IdleSpec) (string, error) {
 	if spec.Docker {
 		args = append(args, "--mount", "type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock")
 	}
+	args = append(args, d.publish(spec.Ports)...)
 	args = append(args, "--", spec.Image, "-c", idle)
 	out, err := d.run(ctx, args...)
 	if err != nil {

@@ -23,7 +23,7 @@ func TestContext(t *testing.T) {
 			name:     "defaults when nothing is set",
 			args:     []string{"context"},
 			wantCode: ExitPassed,
-			want:     `{"ok":true,"version":"1.2.3","contract":1,"report":{"format":"html"}}`,
+			want:     `{"ok":true,"version":"1.2.3","contract":2,"report":{"format":"html"}}`,
 		},
 		{
 			name: "the repository's report settings and the person's instructions",
@@ -35,7 +35,7 @@ func TestContext(t *testing.T) {
 				Instructions: func(_ context.Context, dir string) string { return "Write tests first in " + dir + ".\n" },
 			},
 			wantCode: ExitPassed,
-			want:     `{"ok":true,"version":"1.2.3","contract":1,"report":{"language":"ko","format":"html","style":".redpact/style.md"},"instructions":"Write tests first in /repo.\n"}`,
+			want:     `{"ok":true,"version":"1.2.3","contract":2,"report":{"language":"ko","format":"html","style":".redpact/style.md"},"instructions":"Write tests first in /repo.\n"}`,
 		},
 		{
 			name:     "rejects arguments",

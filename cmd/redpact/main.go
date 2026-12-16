@@ -16,6 +16,7 @@ import (
 	"github.com/wo658/redpact/internal/agent"
 	"github.com/wo658/redpact/internal/api"
 	"github.com/wo658/redpact/internal/cli"
+	"github.com/wo658/redpact/internal/config"
 	"github.com/wo658/redpact/internal/docker"
 	"github.com/wo658/redpact/internal/evidence"
 	"github.com/wo658/redpact/internal/git"
@@ -122,6 +123,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 	env.Status = cli.RuntimeStatus{Connect: connect}
 	env.Vault = cli.RuntimeVault{Connect: connect}
 	env.Releaser = cli.RuntimeReleaser{Connect: connect}
+	env.BaseApps = cli.RuntimeBaseApps{Connect: connect}
 	env.Setup = cli.RuntimeSetup{Connect: connect}
 	env.Projects = cli.RuntimeProjects{Connect: connect}
 	env.Tester = cli.RuntimeTester{Connect: connect, Env: os.Environ()}
@@ -239,6 +241,29 @@ func newServices(home string) *runner.Services {
 		Labels:   map[string]string{docker.LabelHome: evidence.RepoID(home)},
 		PortHost: host,
 		BaseDir:  store.New(home).BaseDir(),
+	}
+}
+
+// baseApps keeps repositories' apps running at the tip of their base
+// branch, in containers beside the base worktrees.
+func baseApps(home string, services *runner.Services, events evidence.Publisher, log io.Writer) *runner.BaseApps {
+	host, publish := dockerEnv().Published()
+	engine := docker.Docker{PublishIP: publish}
+	return &runner.BaseApps{
+		Refs:     runner.NewBaseline(git.CLI{}, nil, store.New(home).BaseDir()),
+		Git:      git.CLI{},
+		Files:    store.FS{},
+		Engine:   engine,
+		Copy:     runner.CopyInto(git.CLI{}, func(id string) runner.WorkspaceVolume { return engine.Volume(id, config.WorkspaceDir) }),
+		Deps:     services,
+		Wants:    store.New(home).BaseApps(),
+		HTTP:     runner.PortChecker{},
+		Clock:    systemClock{},
+		Events:   events,
+		Home:     evidence.RepoID(home),
+		Dir:      store.New(home).BaseDir(),
+		PortHost: host,
+		Log:      log,
 	}
 }
 
